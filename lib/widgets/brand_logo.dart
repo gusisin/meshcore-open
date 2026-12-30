@@ -17,15 +17,27 @@ class BrandLogo extends StatelessWidget {
         ? brand.logoAsset
         : (brand.logoAssetLight ?? brand.logoAsset);
     if (asset == null || asset.isEmpty) return const SizedBox.shrink();
+    // The official wordmark is wide. On a phone app bar, show only the
+    // drive mark so the screen title still fits.
+    final compact = MediaQuery.sizeOf(context).width < 600;
+    final image = Image.asset(
+      asset,
+      height: height,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+      semanticLabel: brand.titleOr('Preptorum'),
+    );
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: Image.asset(
-        asset,
-        height: height,
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.medium,
-        semanticLabel: brand.titleOr('Preptorum'),
-      ),
+      child: compact
+          ? ClipRect(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                widthFactor: 0.30,
+                child: image,
+              ),
+            )
+          : image,
     );
   }
 }
