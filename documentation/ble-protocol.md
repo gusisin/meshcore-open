@@ -8,7 +8,7 @@ The app supports three transports, all sharing the same command/response protoco
 
 | Transport | Method | Implementation |
 |---|---|---|
-| Bluetooth LE | Nordic UART Service (NUS) GATT | `flutter_blue_plus` |
+| Bluetooth LE | Nordic UART Service (NUS) GATT | `universal_ble` |
 | USB Serial | Packet-framed serial | `MeshCoreUsbManager` |
 | TCP | Packet-framed socket | `MeshCoreTcpConnector` |
 
@@ -66,14 +66,14 @@ On unexpected disconnection, auto-reconnect with exponential backoff:
 
 ## Web Bluetooth
 
-The web build uses the same lifecycle through `flutter_blue_plus_web`, with these differences:
+The web build uses the same lifecycle through Web Bluetooth, with these differences:
 
 - **Scan** is the browser's chooser (`requestDevice`), filtered by the NUS service UUID. It returns the one radio the user picked, which connects at once. The device id is an opaque per-site id, and after a page reload the radio has to be picked again.
 - **No MTU request.** The operating system negotiates the MTU.
 - **Pairing** is done by the operating system or the browser when the radio asks for it. Notifications are enabled once. If that fails, or the browser has not finished within 60 seconds (time to type a PIN), the connect fails, the scanner shows a pairing message, and no automatic retry follows, even during a reconnect: a retry would reopen a pairing prompt the user just closed.
 - **Connect timeout.** On some systems the browser never times out `gatt.connect()`, so the app gives up after 15 seconds. The app then disconnects through the browser directly, which cancels the pending connect (Chrome 140 and later on macOS, Linux and ChromeOS, Chrome 152 and later on Windows and Android). Older browsers keep that connect pending; until it ends, Scan waits, and a Bluetooth tab opened meanwhile shows no Scan.
 - **Retries.** Auto-reconnect runs only for a link that was up and got lost. A connect the user started that fails or times out ends idle, with no further attempt, also when it was started while a reconnect was pending; after no answer within 15 seconds the scanner says what to check. The user tries again by tapping the radio or with Scan.
-- **Link loss.** Since flutter_blue_plus 2.3.17 ([#1352](https://github.com/chipweinberger/flutter_blue_plus/issues/1352)), the web plugin reports a dropped link as a disconnect. A write that fails with "GATT Server is disconnected" before that report arrives also ends the link at once. Either one starts the usual auto-reconnect, which works while the page stays open and the browser still knows the radio.
+- **Link loss.** The web BLE stack reports a dropped link as a disconnect. A write that fails with "GATT Server is disconnected" before that report arrives also ends the link at once. Either one starts the usual auto-reconnect, which works while the page stays open and the browser still knows the radio.
 - **A radio the browser forgot.** Once the link is down, Chrome on macOS drops a radio it has not heard advertise for 3 minutes. The browser listens for advertising only while its chooser is open, so that is about 3 minutes after the radio was picked. `gatt.connect()` then fails at once with "Bluetooth Device is no longer in range" until the chooser finds the radio again. The app stops the auto-reconnect at that error and removes the radio from the list. If the error follows a tap on the radio, the scanner says to tap Scan and pick it again. If Chrome drops the radio while a reconnect attempt is in progress, the page's Web Bluetooth stops answering and the app keeps trying until the page is reloaded. A Bluetooth tab opened meanwhile shows no Scan.
 
 ## Protocol Constants

@@ -9,7 +9,7 @@ typedef ProcessRunFn =
 
 /// Best-effort Linux BLE pairing helper using bluetoothctl.
 ///
-/// This is used only as a fallback when BlueZ pairing via flutter_blue_plus
+/// This is used only as a fallback when BlueZ pairing via the BLE plugin
 /// fails to surface agent prompts in-app.
 class LinuxBlePairingService {
   /// Maximum number of pairing attempts (initial + retries).

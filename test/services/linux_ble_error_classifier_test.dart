@@ -3,10 +3,19 @@ import 'package:meshcore_open/services/linux_ble_error_classifier.dart';
 
 void main() {
   group('isLinuxBleConnectFailureText', () {
-    test('matches flutter_blue_plus connect timeout error', () {
+    test('matches a tagged connect timeout error', () {
       expect(
         isLinuxBleConnectFailureText(
-          'FlutterBluePlusException | connect | fbp-code: 1 | Timed out after 15s',
+          'Exception | connect | Timed out after 15s',
+        ),
+        isTrue,
+      );
+    });
+
+    test('matches a universal_ble connection timeout', () {
+      expect(
+        isLinuxBleConnectFailureText(
+          'UniversalBleException: connectionTimeout Timed out after 15s',
         ),
         isTrue,
       );
@@ -39,10 +48,10 @@ void main() {
       );
     });
 
-    test('matches flutter_blue_plus null-detail connect failure', () {
+    test('matches a tagged connect failure with no detail', () {
       expect(
         isLinuxBleConnectFailureText(
-          'FlutterBluePlusException | connect | linux-code: null | null',
+          'Exception | connect | linux-code: null | null',
         ),
         isTrue,
       );
@@ -60,7 +69,7 @@ void main() {
     test('does not match connect-shaped pairing auth failure', () {
       expect(
         isLinuxBleConnectFailureText(
-          'FlutterBluePlusException | connect | AuthenticationFailed',
+          'Exception | connect | AuthenticationFailed',
         ),
         isFalse,
       );
@@ -69,7 +78,7 @@ void main() {
     test('does not match explicit pair auth failure', () {
       expect(
         isLinuxBleConnectFailureText(
-          'FlutterBluePlusException | pair | AuthenticationFailed',
+          'Exception | pair | AuthenticationFailed',
         ),
         isFalse,
       );
@@ -103,7 +112,7 @@ void main() {
     test('matches connect-shaped authentication failure', () {
       expect(
         isLinuxBlePairingFailureText(
-          'FlutterBluePlusException | connect | AuthenticationFailed',
+          'Exception | connect | AuthenticationFailed',
         ),
         isTrue,
       );

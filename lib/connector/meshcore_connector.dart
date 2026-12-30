@@ -6,8 +6,8 @@ import 'package:crypto/crypto.dart' as crypto;
 import 'package:meshcore_open/storage/region_store.dart';
 import 'package:pointycastle/export.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import 'package:flutter_blue_plus_platform_interface/flutter_blue_plus_platform_interface.dart';
+import '../ble/ble_models.dart';
+import '../ble/ble_radio.dart';
 
 import '../utils/advert_signature.dart';
 import '../models/channel.dart';
@@ -241,12 +241,12 @@ class MeshCoreConnector extends ChangeNotifier {
   static const int maxDiscoveredContacts = 500;
 
   MeshCoreConnectionState _state = MeshCoreConnectionState.disconnected;
-  BluetoothDevice? _device;
-  BluetoothCharacteristic? _rxCharacteristic;
-  BluetoothCharacteristic? _txCharacteristic;
+  MeshBleDevice? _device;
+  MeshBleCharacteristic? _rxCharacteristic;
+  MeshBleCharacteristic? _txCharacteristic;
   String? _deviceDisplayName;
   String? _deviceId;
-  BluetoothDevice? _lastDevice;
+  MeshBleDevice? _lastDevice;
   String? _lastDeviceId;
   String? _lastDeviceDisplayName;
   bool _manualDisconnect = false;
@@ -275,8 +275,8 @@ class MeshCoreConnector extends ChangeNotifier {
   StreamSubscription<Uint8List>? _reviewFrameSubscription;
   int _reviewConnectGeneration = 0;
 
-  final List<ScanResult> _scanResults = [];
-  final List<ScanResult> _linuxSystemScanResults = [];
+  final List<MeshBleScanResult> _scanResults = [];
+  final List<MeshBleScanResult> _linuxSystemScanResults = [];
   final List<Contact> _contacts = [];
 
   /// The contacts known when a full contact sync cleared [_contacts], kept
@@ -311,10 +311,10 @@ class MeshCoreConnector extends ChangeNotifier {
   final Map<String, Set<String>> _processedContactReactions =
       {}; // contactPubKeyHex -> Set of "targetHash_emoji"
 
-  StreamSubscription<List<ScanResult>>? _scanSubscription;
+  StreamSubscription<List<MeshBleScanResult>>? _scanSubscription;
   Object? _lastScanError;
   StreamSubscription<bool>? _isScanningSubscription;
-  StreamSubscription<BluetoothConnectionState>? _connectionSubscription;
+  StreamSubscription<MeshBleConnectionState>? _connectionSubscription;
   StreamSubscription<List<int>>? _notifySubscription;
   StreamSubscription<NotificationReply>? _notificationReplySubscription;
   Timer? _notifyListenersTimer;
@@ -650,7 +650,7 @@ class MeshCoreConnector extends ChangeNotifier {
 
   // Getters
   MeshCoreConnectionState get state => _state;
-  BluetoothDevice? get device => _device;
+  MeshBleDevice? get device => _device;
   String? get deviceId => _deviceId;
 
   /// Stable per-radio key for transport-agnostic per-device settings such as
@@ -704,7 +704,7 @@ class MeshCoreConnector extends ChangeNotifier {
     return 'Unknown Device';
   }
 
-  List<ScanResult> get scanResults => List.unmodifiable(_scanResults);
+  List<MeshBleScanResult> get scanResults => List.unmodifiable(_scanResults);
   List<Contact> get contacts {
     final selfKeyHex = storageKeyHex;
     if (selfKeyHex.isEmpty) {
@@ -3352,9 +3352,9 @@ class MeshCoreConnector extends ChangeNotifier {
 
     // Ensure any previous scan is fully stopped. Guard with isScanningNow to
     // avoid triggering stale native callbacks when no scan is active.
-    if (FlutterBluePlus.isScanningNow) {
+    if (BleRadio.instance.isScanningNow) {
       try {
-        await FlutterBluePlus.stopScan();
+        await BleRadio.instance.stopScan();
       } catch (e) {
         _appDebugLogService?.warn(
           'stopScan error in startScan (ignored): $e',
@@ -3370,7 +3370,7 @@ class MeshCoreConnector extends ChangeNotifier {
       // Handled from the start: an error can arrive before the await below.
       final chooser = Completer<void>()..future.ignore();
       // onScanResults leaves out the previous scan's results.
-      _scanSubscription = FlutterBluePlus.onScanResults.listen(
+      _scanSubscription = BleRadio.instance.onScanResults.listen(
         (results) {
           if (results.isEmpty) return;
           _scanResults
@@ -3383,9 +3383,8 @@ class MeshCoreConnector extends ChangeNotifier {
         },
       );
       try {
-        await FlutterBluePlus.startScan(
-          withServices: [Guid(MeshCoreUuids.service)],
-          webOptionalServices: [Guid(MeshCoreUuids.service)],
+        await BleRadio.instance.startScan(
+          withServices: [MeshCoreUuids.service],
         );
         await chooser.future;
       } catch (error) {
@@ -3404,11 +3403,11 @@ class MeshCoreConnector extends ChangeNotifier {
     if (defaultTargetPlatform == TargetPlatform.iOS ||
         defaultTargetPlatform == TargetPlatform.macOS) {
       // Wait for adapter state to be powered on
-      final adapterState = await FlutterBluePlus.adapterState.first;
-      if (adapterState != BluetoothAdapterState.on) {
+      final adapterState = await BleRadio.instance.adapterState.first;
+      if (adapterState != MeshBleAdapterState.on) {
         // Wait for the adapter to turn on, with timeout
-        await FlutterBluePlus.adapterState
-            .firstWhere((state) => state == BluetoothAdapterState.on)
+        await BleRadio.instance.adapterState
+            .firstWhere((state) => state == MeshBleAdapterState.on)
             .timeout(
               const Duration(seconds: 5),
               onTimeout: () {
@@ -3426,7 +3425,7 @@ class MeshCoreConnector extends ChangeNotifier {
       await _loadLinuxSystemDevicesForScan();
     }
 
-    _scanSubscription = FlutterBluePlus.scanResults.listen(
+    _scanSubscription = BleRadio.instance.scanResults.listen(
       (results) {
         _scanResults
           ..clear()
@@ -3449,11 +3448,10 @@ class MeshCoreConnector extends ChangeNotifier {
       // app discovers devices. Note: on Android `withKeywords` cannot be
       // combined with any other filter, which is why name keywords are not
       // used here.
-      await FlutterBluePlus.startScan(
-        withServices: [Guid(MeshCoreUuids.service)],
-        webOptionalServices: [Guid(MeshCoreUuids.service)],
+      await BleRadio.instance.startScan(
+        withServices: [MeshCoreUuids.service],
         timeout: timeout,
-        androidScanMode: AndroidScanMode.lowLatency,
+        lowLatency: true,
       );
     } catch (error) {
       _appDebugLogService?.warn('Scan/picker failure: $error', tag: 'BLE Scan');
@@ -3468,7 +3466,7 @@ class MeshCoreConnector extends ChangeNotifier {
     // `isScanning` is a re-emit stream that replays its latest value on listen,
     // so skip(1) to ignore that and only react to a genuine transition to false.
     await _isScanningSubscription?.cancel();
-    _isScanningSubscription = FlutterBluePlus.isScanning.skip(1).listen((
+    _isScanningSubscription = BleRadio.instance.isScanning.skip(1).listen((
       scanning,
     ) {
       if (!scanning && _state == MeshCoreConnectionState.scanning) {
@@ -3479,8 +3477,8 @@ class MeshCoreConnector extends ChangeNotifier {
 
   Future<void> _loadLinuxSystemDevicesForScan() async {
     try {
-      final systemDevices = await FlutterBluePlus.systemDevices([
-        Guid(MeshCoreUuids.service),
+      final systemDevices = await BleRadio.instance.systemDevices([
+        MeshCoreUuids.service,
       ]);
       // systemDevices is already filtered by the NUS service UUID above, so no
       // additional name-prefix filtering is applied here. This keeps Linux
@@ -3489,16 +3487,12 @@ class MeshCoreConnector extends ChangeNotifier {
         ..clear()
         ..addAll(
           systemDevices.map(
-            (device) => ScanResult(
+            (device) => MeshBleScanResult(
               device: device,
-              advertisementData: AdvertisementData(
+              advertisementData: MeshBleAdvertisementData(
                 advName: device.platformName,
-                txPowerLevel: null,
-                appearance: null,
                 connectable: true,
-                manufacturerData: const <int, List<int>>{},
-                serviceData: const <Guid, List<int>>{},
-                serviceUuids: <Guid>[Guid(MeshCoreUuids.service)],
+                serviceUuids: const [MeshCoreUuids.service],
               ),
               rssi: 0,
               timeStamp: DateTime.now(),
@@ -3531,14 +3525,14 @@ class MeshCoreConnector extends ChangeNotifier {
   }
 
   Future<void> stopScan() async {
-    // Only call FlutterBluePlus.stopScan() when a scan is actually running.
+    // Only call BleRadio.instance.stopScan() when a scan is actually running.
     // Calling it when idle triggers a native BLE completion callback even
     // though no scan was started. After a hot restart Dart has already freed
     // those callback handles, so the callback crashes with
     // "Callback invoked after it has been deleted".
-    if (FlutterBluePlus.isScanningNow) {
+    if (BleRadio.instance.isScanningNow) {
       try {
-        await FlutterBluePlus.stopScan();
+        await BleRadio.instance.stopScan();
       } catch (e) {
         _appDebugLogService?.warn(
           'stopScan error (ignored): $e',
@@ -3991,7 +3985,7 @@ class MeshCoreConnector extends ChangeNotifier {
   }
 
   Future<void> connect(
-    BluetoothDevice device, {
+    MeshBleDevice device, {
     String? displayName,
     Future<String?> Function()? linuxPairingPinProvider,
   }) async {
@@ -4048,7 +4042,7 @@ class MeshCoreConnector extends ChangeNotifier {
       await _notifySubscription?.cancel();
       _notifySubscription = null;
       _connectionSubscription = device.connectionState.listen((state) {
-        if (state == BluetoothConnectionState.disconnected && isConnected) {
+        if (state == MeshBleConnectionState.disconnected && isConnected) {
           _handleDisconnection();
         }
       });
@@ -4079,8 +4073,6 @@ class MeshCoreConnector extends ChangeNotifier {
           return device
               .connect(
                 timeout: connectTimeout,
-                mtu: null,
-                license: License.nonprofit,
               )
               .timeout(
                 connectTimeout + const Duration(seconds: 2),
@@ -4175,8 +4167,6 @@ class MeshCoreConnector extends ChangeNotifier {
         Future<void> attemptConnect() {
           final connect = device.connect(
             timeout: connectTimeout,
-            mtu: null,
-            license: License.nonprofit,
           );
           // On web the plugin's timeout does not cover the browser's connect.
           return PlatformInfo.isWeb
@@ -4202,7 +4192,7 @@ class MeshCoreConnector extends ChangeNotifier {
             tag: 'BLE Connect',
           );
           try {
-            await device.disconnect(queue: false);
+            await device.disconnect();
           } catch (cleanupError) {
             _appDebugLogService?.warn(
               'Stale-link cleanup disconnect failed (continuing): $cleanupError',
@@ -4238,7 +4228,7 @@ class MeshCoreConnector extends ChangeNotifier {
             tag: 'BLE Connect',
           );
           try {
-            await device.disconnect(queue: false);
+            await device.disconnect();
           } catch (cleanupError) {
             _appDebugLogService?.warn(
               'Pre-retry cleanup disconnect failed (continuing): $cleanupError',
@@ -4282,12 +4272,12 @@ class MeshCoreConnector extends ChangeNotifier {
         }
       } else if (PlatformInfo.isLinux) {
         _appDebugLogService?.info(
-          'Skipping MTU request on Linux; flutter_blue_plus only supports requestMtu on Android',
+          'Skipping MTU request on Linux; the stack negotiates MTU itself',
           tag: 'BLE Connect',
         );
       }
 
-      late final List<BluetoothService> services;
+      late final List<MeshBleService> services;
       try {
         services = await device.discoverServices();
       } catch (error) {
@@ -4295,13 +4285,11 @@ class MeshCoreConnector extends ChangeNotifier {
           'service discovery failure: $error',
           tag: 'BLE Connect',
         );
-        // Once the drop has been reported, flutter_blue_plus fails the call
-        // with its own "device is disconnected" error instead of the
-        // browser's.
+        // Once the drop has been reported, the BLE stack fails the call
+        // with a disconnected error instead of the browser's.
         final linkDropped =
             _isWebLinkLostError(error) ||
-            (error is FlutterBluePlusException &&
-                error.code == FbpErrorCode.deviceIsDisconnected.index);
+            error.toString().toLowerCase().contains('disconnected');
         if (PlatformInfo.isWeb && linkDropped) {
           // Chrome Web Bluetooth intermittently disconnects between connect()
           // and service discovery; retry once to recover that transient state.
@@ -4319,8 +4307,6 @@ class MeshCoreConnector extends ChangeNotifier {
           await device
               .connect(
                 timeout: const Duration(seconds: 15),
-                mtu: null,
-                license: License.nonprofit,
               )
               .timeout(connectTimeout);
           services = await device.discoverServices();
@@ -4329,9 +4315,9 @@ class MeshCoreConnector extends ChangeNotifier {
         }
       }
 
-      BluetoothService? uartService;
+      MeshBleService? uartService;
       for (var service in services) {
-        if (service.uuid.toString().toLowerCase() == MeshCoreUuids.service) {
+        if (bleUuidEquals(service.uuid, MeshCoreUuids.service)) {
           uartService = service;
           break;
         }
@@ -4342,10 +4328,12 @@ class MeshCoreConnector extends ChangeNotifier {
       }
 
       for (var characteristic in uartService.characteristics) {
-        String uuid = characteristic.uuid.toString().toLowerCase();
-        if (uuid == MeshCoreUuids.rxCharacteristic) {
+        if (bleUuidEquals(characteristic.uuid, MeshCoreUuids.rxCharacteristic)) {
           _rxCharacteristic = characteristic;
-        } else if (uuid == MeshCoreUuids.txCharacteristic) {
+        } else if (bleUuidEquals(
+          characteristic.uuid,
+          MeshCoreUuids.txCharacteristic,
+        )) {
           _txCharacteristic = characteristic;
         }
       }
@@ -4475,7 +4463,7 @@ class MeshCoreConnector extends ChangeNotifier {
   }
 
   Future<bool> _recoverLinuxConnectFailure(
-    BluetoothDevice device, {
+    MeshBleDevice device, {
     required Future<void> Function() attemptConnect,
     Future<String?> Function()? onRequestPin,
   }) async {
@@ -4490,13 +4478,13 @@ class MeshCoreConnector extends ChangeNotifier {
     );
     final needsBondRecovery =
         (pluginBondState != null &&
-            pluginBondState != BmBondStateEnum.bonded) ||
+            pluginBondState != true) ||
         !trustedByBluez;
     if (!needsBondRecovery) {
       return false;
     }
     _appDebugLogService?.warn(
-      pluginBondState == BmBondStateEnum.bonded
+      pluginBondState == true
           ? 'Linux connect failed with an untrusted bond; attempting trust/pair recovery'
           : 'Linux connect failed before bond completed; attempting pairing fallback',
       tag: 'BLE Connect',
@@ -4529,17 +4517,14 @@ class MeshCoreConnector extends ChangeNotifier {
     return StateError('Linux connect stage failure: $error');
   }
 
-  Future<BmBondStateEnum?> _getLinuxPluginBondState(
-    BluetoothDevice device,
+  Future<bool?> _getLinuxPluginBondState(
+    MeshBleDevice device,
   ) async {
     try {
-      final response = await FlutterBluePlusPlatform.instance.getBondState(
-        BmBondStateRequest(remoteId: device.remoteId),
-      );
-      return response.bondState;
+      return await device.isPaired();
     } catch (error) {
       _appDebugLogService?.warn(
-        'Linux getBondState unavailable for ${device.remoteId.str}: $error',
+        'Linux pairing state unavailable for ${device.remoteId.str}: $error',
         tag: 'BLE Connect',
       );
       return null;
@@ -4547,7 +4532,7 @@ class MeshCoreConnector extends ChangeNotifier {
   }
 
   Future<void> _ensureLinuxBleBond(
-    BluetoothDevice device, {
+    MeshBleDevice device, {
     Future<String?> Function()? onRequestPin,
   }) async {
     final remoteId = device.remoteId.str;
@@ -4555,7 +4540,7 @@ class MeshCoreConnector extends ChangeNotifier {
         .isBluetoothctlAvailable();
     final beforeBondState = await _getLinuxPluginBondState(device);
     if (!bluetoothctlAvailable) {
-      if (beforeBondState == BmBondStateEnum.bonded) {
+      if (beforeBondState == true) {
         _appDebugLogService?.warn(
           'bluetoothctl unavailable; continuing with plugin bonded state',
           tag: 'BLE Connect',
@@ -4585,7 +4570,7 @@ class MeshCoreConnector extends ChangeNotifier {
       return;
     }
 
-    if (beforeBondState == BmBondStateEnum.bonded && !trustedByBluez) {
+    if (beforeBondState == true && !trustedByBluez) {
       _appDebugLogService?.warn(
         'Linux BLE device is bonded but not trusted in BlueZ; repairing trust',
         tag: 'BLE Connect',
@@ -4610,7 +4595,7 @@ class MeshCoreConnector extends ChangeNotifier {
     }
 
     _appDebugLogService?.info(
-      beforeBondState == BmBondStateEnum.bonded
+      beforeBondState == true
           ? 'Linux BLE device still untrusted after repair; requesting pair'
           : beforeBondState == null
           ? 'Linux BLE device bond state unknown; requesting pair'
@@ -4629,7 +4614,7 @@ class MeshCoreConnector extends ChangeNotifier {
     }
 
     final afterBondState = await _getLinuxPluginBondState(device);
-    if (afterBondState != null && afterBondState != BmBondStateEnum.bonded) {
+    if (afterBondState != null && afterBondState != true) {
       throw StateError('Linux BLE pairing did not complete');
     } else if (afterBondState == null) {
       _appDebugLogService?.warn(
@@ -4819,7 +4804,7 @@ class MeshCoreConnector extends ChangeNotifier {
           _lastDevice ??
           (_lastDeviceId == null
               ? null
-              : BluetoothDevice.fromId(_lastDeviceId!));
+              : BleRadio.instance.deviceFromId(_lastDeviceId!));
       if (device == null) return;
 
       _bleAutoReconnectAttempt = true;
@@ -4999,12 +4984,10 @@ class MeshCoreConnector extends ChangeNotifier {
           // The plugin's disconnect waits for any call holding its lock (a
           // pending connect or pairing prompt); the browser's disconnect
           // returns at once and cancels them.
-          await FlutterBluePlusPlatform.instance.disconnect(
-            BmDisconnectRequest(remoteId: device.remoteId),
-          );
+          await device.disconnect();
         } else {
           // Skip queued BLE operations so disconnect doesn't get stuck behind them.
-          await _device?.disconnect(queue: false);
+          await _device?.disconnect();
         }
       } catch (e) {
         _appDebugLogService?.warn('Disconnect error: $e', tag: 'BLE Connect');
@@ -5168,21 +5151,10 @@ class MeshCoreConnector extends ChangeNotifier {
   bool _isWebLinkLostError(Object error) =>
       error.toString().contains('GATT Server is disconnected');
 
-  /// Web only. Goes to the platform directly: the plugin's setNotifyValue()
-  /// holds its global lock while the browser shows a pairing prompt, and
-  /// leaves a listener behind on every call.
-  Future<bool> _startWebNotifications(BluetoothCharacteristic tx) {
-    return FlutterBluePlusPlatform.instance.setNotifyValue(
-      BmSetNotifyValueRequest(
-        remoteId: tx.remoteId,
-        primaryServiceUuid: tx.primaryServiceUuid,
-        serviceUuid: tx.serviceUuid,
-        characteristicUuid: tx.characteristicUuid,
-        instanceId: tx.instanceId,
-        forceIndications: false,
-        enable: true,
-      ),
-    );
+  /// Web only. Enables TX notifications; pairing is handled by the browser.
+  Future<bool> _startWebNotifications(MeshBleCharacteristic tx) async {
+    await tx.setNotifyValue(true);
+    return true;
   }
 
   void _logTimerSendError(Object error) {
@@ -11212,7 +11184,7 @@ class MeshCoreConnector extends ChangeNotifier {
     try {
       if (radio.canReconnectBle) {
         await connect(
-          BluetoothDevice.fromId(radio.bleRemoteId!),
+          BleRadio.instance.deviceFromId(radio.bleRemoteId!),
           displayName: radio.bleDisplayName ?? radio.name,
         );
       } else if (radio.canReconnectTcp) {

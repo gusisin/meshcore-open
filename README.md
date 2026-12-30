@@ -112,7 +112,7 @@ The matrix describes implemented functionality, not a guarantee that every featu
 
 | Package | Purpose |
 |---------|---------|
-| flutter_blue_plus | Bluetooth Low Energy communication |
+| universal_ble | Bluetooth Low Energy communication |
 | provider | State management |
 | shared_preferences | Local key-value storage (scoped per device) |
 | flutter_map | Interactive map display |

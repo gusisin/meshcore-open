@@ -1,58 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import 'package:flutter_blue_plus_platform_interface/flutter_blue_plus_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:meshcore_open/ble/ble_radio.dart';
 import 'package:meshcore_open/connector/meshcore_connector.dart';
 import 'package:meshcore_open/l10n/app_localizations.dart';
 import 'package:meshcore_open/screens/scanner_screen.dart';
 
+import '../helpers/fake_ble_radio.dart';
+
 final _l10n = lookupAppLocalizations(const Locale('en'));
-
-final class _FakeBluetooth extends FlutterBluePlusPlatform {
-  final _scan = StreamController<BmScanResponse>.broadcast();
-  Object? startError;
-
-  /// Fails the running scan, as Android's onScanFailed does.
-  void failScan(String error) => _scan.add(
-    BmScanResponse(
-      advertisements: const [],
-      success: false,
-      errorCode: 1,
-      errorString: error,
-    ),
-  );
-
-  @override
-  Stream<BmScanResponse> get onScanResponse => _scan.stream;
-
-  @override
-  Future<bool> isSupported(BmIsSupportedRequest request) async => true;
-
-  @override
-  Future<BmBluetoothAdapterState> getAdapterState(
-    BmBluetoothAdapterStateRequest request,
-  ) async => BmBluetoothAdapterState(adapterState: BmAdapterStateEnum.on);
-
-  @override
-  Future<bool> startScan(BmScanSettings request) async {
-    if (startError != null) throw startError!;
-    return true;
-  }
-
-  @override
-  Future<bool> stopScan(BmStopScanRequest request) async => true;
-
-  @override
-  Future<BmDevicesList> getSystemDevices(
-    BmSystemDevicesRequest request,
-  ) async => BmDevicesList(devices: const []);
-}
-
-final _fake = _FakeBluetooth();
+final _fake = FakeBleRadio.native();
 
 Future<void> _run(WidgetTester tester, Duration duration) async {
   final end = tester.binding.clock.now().add(duration);
@@ -88,11 +48,14 @@ Future<void> _openAndScan(WidgetTester tester, {double textScale = 1}) async {
 }
 
 void main() {
-  setUpAll(() async {
-    FlutterBluePlusPlatform.instance = _fake;
-    await FlutterBluePlus.isSupported;
+  setUpAll(() {
+    BleRadio.instance = _fake;
   });
-  setUp(() => _fake.startError = null);
+  setUp(() {
+    _fake.reset();
+    _fake.startScanError = null;
+    _fake.emitScanDevice = false;
+  });
 
   testWidgets('a finished scan with no radios says what to check', (
     tester,
@@ -126,7 +89,7 @@ void main() {
   });
 
   testWidgets('a missing permission is named', (tester) async {
-    _fake.startError = Exception(
+    _fake.startScanError = Exception(
       'Permission android.permission.BLUETOOTH_SCAN required to scan devices',
     );
     await _openAndScan(tester);
@@ -136,7 +99,7 @@ void main() {
   });
 
   testWidgets('Location being off is named', (tester) async {
-    _fake.startError = Exception(
+    _fake.startScanError = Exception(
       'Location services are required for Bluetooth scan',
     );
     await _openAndScan(tester);

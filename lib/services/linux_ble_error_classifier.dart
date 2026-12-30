@@ -10,7 +10,10 @@ bool isLinuxBleConnectFailureText(String errorText) {
       lowerErrorText.contains('linux connect hard-timeout') ||
       lowerErrorText.contains('org.bluez.error.failed') ||
       lowerErrorText.contains('org.bluez.error.inprogress') ||
-      lowerErrorText.contains('le-connection-abort-by-local');
+      lowerErrorText.contains('le-connection-abort-by-local') ||
+      lowerErrorText.contains('connectiontimeout') ||
+      lowerErrorText.contains('connectionfailed') ||
+      lowerErrorText.contains('connection timeout');
 }
 
 bool isLinuxBlePairingFailureText(String errorText) {
