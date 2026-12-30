@@ -4,7 +4,9 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart'
     show WebNotificationPermission;
 import 'package:provider/provider.dart';
 
+import '../branding/brand_config.dart';
 import '../connector/meshcore_connector.dart';
+import '../maps/offline_map_config.dart';
 import '../l10n/l10n.dart';
 import '../models/app_settings.dart';
 import '../services/app_settings_service.dart';
@@ -984,6 +986,12 @@ class AppSettingsScreen extends StatelessWidget {
   }
 
   String _mapRasterSourceSummary(BuildContext context, AppSettings settings) {
+    if (settings.mapRasterSourceId == OfflineMapConfig.sourceId ||
+        (settings.mapRasterSourceId == 'osm_auto' &&
+            BrandConfig.current.preferOfflineMap &&
+            BrandConfig.current.offlineMap != null)) {
+      return context.l10n.appSettings_offlineDriveMap;
+    }
     final source = MapRasterSourceCatalog.fromSettings(settings);
     return context.l10n.appSettings_sourceSummary(
       source.label,
@@ -1019,6 +1027,11 @@ class AppSettingsScreen extends StatelessWidget {
     AppSettingsService settingsService,
   ) {
     String selectedId = settingsService.settings.mapRasterSourceId;
+    if (selectedId == 'osm_auto' &&
+        BrandConfig.current.preferOfflineMap &&
+        BrandConfig.current.offlineMap != null) {
+      selectedId = OfflineMapConfig.sourceId;
+    }
     showDialog(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -1042,6 +1055,14 @@ class AppSettingsScreen extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (BrandConfig.current.offlineMap != null)
+                        RadioListTile<String>(
+                          value: OfflineMapConfig.sourceId,
+                          title: Text(context.l10n.appSettings_offlineDriveMap),
+                          subtitle: Text(
+                            context.l10n.appSettings_offlineDriveMapHint,
+                          ),
+                        ),
                       for (final preset in MapRasterSourcePreset.values)
                         Builder(
                           builder: (context) {

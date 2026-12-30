@@ -16,7 +16,7 @@ MeshCore Open is an open-source Flutter client for MeshCore LoRa mesh networking
 3. [Contacts](contacts.md) - Contact management, groups, discovery, nearby-node scan, discovered-contact import/export, and sharing
 4. [Chat & Messaging](chat-and-messaging.md) - Direct messages, location sharing, message status, reactions, and retries
 5. [Channels](channels.md) - Broadcast channels, communities, channel chat, and auto-resend
-6. [Map & Location](map-and-location.md) - Node map, shared pins, path tracing, line-of-sight, and offline caching
+6. [Map & Location](map-and-location.md) - Node map, shared pins, path tracing, line-of-sight, and offline caching. A configured build can draw an offline PMTiles basemap ([Offline map](../docs/preptorum/OFFLINE-MAP.md))
 7. [Settings](settings.md) - Device settings, app settings, radio configuration, backup/restore, and exports
 8. [Notifications](notifications.md) - System notifications, replies from watches and Android Auto, unread badges, and notification preferences
 9. [Repeater Management](repeater-management.md) - Repeater hub, device info, status, CLI, telemetry, and neighbors

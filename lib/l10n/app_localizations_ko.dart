@@ -1744,6 +1744,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get appSettings_rasterTileSource => '래스터 타일 소스';
 
   @override
+  String get appSettings_offlineDriveMap => 'Offline map (on this drive)';
+
+  @override
+  String get appSettings_offlineDriveMapHint =>
+      'Vector map from the PMTiles file on this drive. No tile server.';
+
+  @override
   String get appSettings_stadiaEndpoint => 'Stadia 엔드포인트';
 
   @override

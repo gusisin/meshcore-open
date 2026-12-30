@@ -48,6 +48,9 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Downloaded MapLibre web runtime (scripts/vendor_maplibre_web.sh).
+web/mln/
+
 # Flutter plugin generated files
 .flutter-plugins
 .flutter-plugins-dependencies

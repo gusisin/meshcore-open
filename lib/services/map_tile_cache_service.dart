@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_map/flutter_map.dart';
 
+import '../branding/brand_config.dart';
+import '../maps/offline_map_config.dart';
 import '../models/app_settings.dart';
 import '../theme/mesh_theme.dart';
 import 'app_settings_service.dart';
@@ -486,6 +488,15 @@ class MapTileCacheService extends ChangeNotifier {
   };
 
   Widget buildTileLayer(BuildContext context, {double opacity = 1}) {
+    // The offline basemap is drawn by the node map. Other maps must not
+    // fetch raster tiles while that source is selected.
+    final offline = BrandConfig.current.offlineMap;
+    final sourceId = appSettingsService.settings.mapRasterSourceId;
+    if (offline != null &&
+        (sourceId == OfflineMapConfig.sourceId ||
+            (sourceId == 'osm_auto' && BrandConfig.current.preferOfflineMap))) {
+      return const SizedBox.shrink();
+    }
     Widget layer = TileLayer(
       urlTemplate: urlTemplate,
       tileProvider: tileProvider,

@@ -805,6 +805,8 @@
   "appSettings_last24Hours": "Last 24 hours",
   "appSettings_lastWeek": "Last week",
   "appSettings_rasterTileSource": "Raster Tile Source",
+  "appSettings_offlineDriveMap": "Offline map (on this drive)",
+  "appSettings_offlineDriveMapHint": "Vector map from the PMTiles file on this drive. No tile server.",
   "appSettings_stadiaEndpoint": "Stadia Endpoint",
   "appSettings_stadiaApiKey": "Stadia API Key",
   "appSettings_stadiaApiKeyRequired": "Required for Stadia Maps usage",

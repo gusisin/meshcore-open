@@ -1838,6 +1838,13 @@ class AppLocalizationsSl extends AppLocalizations {
   String get appSettings_rasterTileSource => 'Vir rastrskih ploščic';
 
   @override
+  String get appSettings_offlineDriveMap => 'Offline map (on this drive)';
+
+  @override
+  String get appSettings_offlineDriveMapHint =>
+      'Vector map from the PMTiles file on this drive. No tile server.';
+
+  @override
   String get appSettings_stadiaEndpoint => 'Končna točka Stadia';
 
   @override

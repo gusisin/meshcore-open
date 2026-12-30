@@ -6,6 +6,23 @@ Audit date: 2026-12-30. Performed from this repository plus the resolved `pubspe
 
 MeshCore Open itself remains MIT (`LICENSE`, Copyright (c) 2025 zjs81).
 
+## Offline map packages (added 30 Dec 2026)
+
+| Package | Version | Licence |
+|---|---|---|
+| `flutter_map_maplibre` | 0.2.0 | MIT |
+| `maplibre` | 0.5.0 | BSD-3-Clause |
+| `maplibre_native` | 0.5.0 | BSD-3-Clause |
+| `maplibre_native_ffi` | 0.202612.5 | BSD-2-Clause |
+| `maplibre_platform_interface` | 0.5.0 | BSD-3-Clause |
+| `geobase` | 1.6.0-dev.0 | BSD-3-Clause |
+| `html` | 0.15.8 | MIT |
+| `csslib` | 1.0.2 | BSD-3-Clause |
+| `@maplibre/native-ffi` (web runtime) | 0.202612.5 | BSD-2-Clause |
+| `@maplibre/native-ffi-runtime-webgl` | 0.202612.5 | BSD-2-Clause |
+
+None of these carries a commercial or for-profit restriction. The web runtime is self-hosted under `mln/` so the offline map does not call jsDelivr.
+
 ## Red flags
 
 These are the items a for-profit distributor should review before shipping. None of them is `flutter_blue_plus`.

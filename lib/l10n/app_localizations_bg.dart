@@ -1847,6 +1847,13 @@ class AppLocalizationsBg extends AppLocalizations {
   String get appSettings_rasterTileSource => 'Източник на растерни плочки';
 
   @override
+  String get appSettings_offlineDriveMap => 'Offline map (on this drive)';
+
+  @override
+  String get appSettings_offlineDriveMapHint =>
+      'Vector map from the PMTiles file on this drive. No tile server.';
+
+  @override
   String get appSettings_stadiaEndpoint => 'Крайна точка на Stadia';
 
   @override

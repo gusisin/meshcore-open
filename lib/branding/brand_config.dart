@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../maps/offline_map_config.dart';
 import '../models/custom_theme.dart';
 import 'brand_presets.dart';
 import 'brand_config_fetch_stub.dart'
@@ -18,6 +19,8 @@ class BrandConfig {
     this.logoAsset,
     this.logoAssetLight,
     this.fontFamily,
+    this.offlineMap,
+    this.preferOfflineMap = false,
   });
 
   static BrandConfig current = const BrandConfig();
@@ -34,6 +37,12 @@ class BrandConfig {
   /// Wordmark for light surfaces. [logoAsset] is used on dark surfaces.
   final String? logoAssetLight;
   final String? fontFamily;
+
+  /// Offline PMTiles basemap. Null hides the option.
+  final OfflineMapConfig? offlineMap;
+
+  /// When true, the stock automatic raster choice opens the offline map.
+  final bool preferOfflineMap;
 
   bool get hasPairedThemes => lightTheme != null && darkTheme != null;
 
@@ -88,6 +97,10 @@ class BrandConfig {
       fontFamily: font.isNotEmpty
           ? font
           : (config.fontFamily ?? (pair ? 'Segoe UI' : null)),
+      offlineMap:
+          config.offlineMap ??
+          (pair ? OfflineMapConfig.preptorumDefaults : null),
+      preferOfflineMap: config.preferOfflineMap || pair,
     );
   }
 
@@ -134,6 +147,10 @@ class BrandConfig {
       logoAsset: json['logo'] as String?,
       logoAssetLight: json['logoLight'] as String?,
       fontFamily: json['fontFamily'] as String?,
+      offlineMap:
+          OfflineMapConfig.fromJson(json['offlineMap']) ??
+          (pair ? OfflineMapConfig.preptorumDefaults : null),
+      preferOfflineMap: pair || json['offlineMap'] is Map,
     );
   }
 
@@ -147,6 +164,8 @@ class BrandConfig {
       logoAsset: overlay.logoAsset ?? base.logoAsset,
       logoAssetLight: overlay.logoAssetLight ?? base.logoAssetLight,
       fontFamily: overlay.fontFamily ?? base.fontFamily,
+      offlineMap: overlay.offlineMap ?? base.offlineMap,
+      preferOfflineMap: overlay.preferOfflineMap || base.preferOfflineMap,
     );
   }
 
