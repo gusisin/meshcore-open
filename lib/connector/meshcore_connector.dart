@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart' as crypto;
 import 'package:meshcore_open/storage/region_store.dart';
 import 'package:pointycastle/export.dart';
 import 'package:flutter/foundation.dart';
+import '../ble/ble_log.dart';
 import '../ble/ble_models.dart';
 import '../ble/ble_radio.dart';
 
@@ -3348,6 +3349,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _scanResults.clear();
     _linuxSystemScanResults.clear();
     _lastScanError = null;
+    bleLog('scan', 'starting NUS scan');
     _setState(MeshCoreConnectionState.scanning);
 
     // Ensure any previous scan is fully stopped. Guard with isScanningNow to
@@ -3387,12 +3389,18 @@ class MeshCoreConnector extends ChangeNotifier {
           withServices: [MeshCoreUuids.service],
         );
         await chooser.future;
+        bleLog(
+          'scan',
+          'chooser picked ${_scanResults.isEmpty ? 'nothing' : _scanResults.first.device.remoteId.str}',
+        );
       } catch (error) {
         // Closing the chooser without a pick is not an error.
         if (!error.toString().contains('User cancelled')) {
+          bleLog('scan', 'chooser failed: $error');
           _appDebugLogService?.warn('Chooser failure: $error', tag: 'BLE Scan');
           rethrow;
         }
+        bleLog('scan', 'chooser cancelled');
       } finally {
         await stopScan();
       }
@@ -4025,6 +4033,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _cancelReconnectTimer();
     _clearTcpReconnectTarget();
     _bleInitialSyncStarted = false;
+    _loggedFirstBleFrame = false;
     if (PlatformInfo.isWeb) {
       _resetConnectionHandshakeState();
     }
@@ -4033,6 +4042,7 @@ class MeshCoreConnector extends ChangeNotifier {
 
     try {
       final connectLabel = _deviceDisplayName ?? _deviceId;
+      bleLog('connect', 'starting $connectLabel id=${device.remoteId.str}');
       _appDebugLogService?.info(
         'Starting connect to $connectLabel',
         tag: 'BLE Connect',
@@ -4248,6 +4258,8 @@ class MeshCoreConnector extends ChangeNotifier {
         }
       }
 
+      bleLog('connect', 'GATT link up for ${device.remoteId.str}');
+
       if (PlatformInfo.isLinux) {
         await _ensureLinuxBleBond(
           device,
@@ -4259,14 +4271,19 @@ class MeshCoreConnector extends ChangeNotifier {
       if (!PlatformInfo.isWeb && !PlatformInfo.isLinux) {
         try {
           final mtu = await device.requestMtu(185);
+          bleLog('mtu', 'requested 185, using $mtu');
           _appDebugLogService?.info('MTU set to: $mtu', tag: 'BLE Connect');
         } catch (e) {
+          bleLog('mtu', 'request failed ($e), using default');
           _appDebugLogService?.warn(
             'MTU request failed: $e, using default',
             tag: 'BLE Connect',
           );
         }
+      } else if (PlatformInfo.isWeb) {
+        bleLog('mtu', 'skipped on web; browser/OS negotiate the ATT MTU');
       } else if (PlatformInfo.isLinux) {
+        bleLog('mtu', 'skipped on Linux; the stack negotiates MTU itself');
         _appDebugLogService?.info(
           'Skipping MTU request on Linux; the stack negotiates MTU itself',
           tag: 'BLE Connect',
@@ -4274,8 +4291,10 @@ class MeshCoreConnector extends ChangeNotifier {
       }
 
       late final List<MeshBleService> services;
+      bleLog('discover', 'starting service discovery');
       try {
         services = await device.discoverServices();
+        bleLog('discover', 'found ${services.length} services');
       } catch (error) {
         _appDebugLogService?.error(
           'service discovery failure: $error',
@@ -4343,13 +4362,16 @@ class MeshCoreConnector extends ChangeNotifier {
         // One attempt, and no auto-reconnect after a failure: either would
         // reopen a pairing prompt the user just closed. The limit leaves time
         // to type a pairing PIN.
+        bleLog('notify', 'subscribing to TX notifications');
         try {
           await _startWebNotifications(_txCharacteristic!).timeout(
             const Duration(seconds: 60),
             onTimeout: () =>
                 throw TimeoutException('Pairing timed out after 60s'),
           );
+          bleLog('notify', 'TX notifications enabled');
         } catch (error) {
+          bleLog('notify', 'subscribe failed: $error');
           if (_isWebLinkLostError(error)) rethrow;
           throw WebBluetoothConnectException(
             WebBluetoothFailure.pairing,
@@ -4363,8 +4385,13 @@ class MeshCoreConnector extends ChangeNotifier {
             if (attempt > 0) {
               await Future.delayed(Duration(milliseconds: 500 * attempt));
             }
+            bleLog(
+              'notify',
+              'subscribing to TX notifications attempt ${attempt + 1}',
+            );
             await _txCharacteristic!.setNotifyValue(true);
             notifySet = true;
+            bleLog('notify', 'TX notifications enabled');
           } catch (e) {
             _appDebugLogService?.warn('notify failure: $e', tag: 'BLE Connect');
             _appDebugLogService?.warn(
@@ -7766,10 +7793,16 @@ class MeshCoreConnector extends ChangeNotifier {
     }
   }
 
+  bool _loggedFirstBleFrame = false;
+
   void _handleFrame(List<int> data) {
     if (data.isEmpty) return;
 
     final frame = Uint8List.fromList(data);
+    if (!_loggedFirstBleFrame) {
+      _loggedFirstBleFrame = true;
+      bleLog('frame', 'first RX frame code=${frame[0]} len=${frame.length}');
+    }
     _receivedFramesController.add(frame);
     final noise = radioStatsHistory.recentNoise.lastOrNull;
     _bleDebugLogService?.logFrame(
