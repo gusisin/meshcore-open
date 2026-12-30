@@ -77,9 +77,7 @@ void main() {
 
     test('does not match explicit pair auth failure', () {
       expect(
-        isLinuxBleConnectFailureText(
-          'Exception | pair | AuthenticationFailed',
-        ),
+        isLinuxBleConnectFailureText('Exception | pair | AuthenticationFailed'),
         isFalse,
       );
     });

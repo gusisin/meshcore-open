@@ -19,9 +19,6 @@ import 'package:meshcore_open/utils/platform_info.dart';
 
 import '../helpers/fake_ble_radio.dart';
 
-const _gattDisconnected =
-    'NetworkError: GATT Server is disconnected. Cannot perform GATT '
-    'operations. (Re)connect first with `device.gatt.connect`.';
 // What Chrome answers once it has dropped the radio from its device list.
 const _forgotten = 'NetworkError: Bluetooth Device is no longer in range.';
 

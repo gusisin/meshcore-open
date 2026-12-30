@@ -18,10 +18,7 @@ void main() {
     });
 
     test('expands a 16-bit UUID to the Bluetooth base UUID', () {
-      expect(
-        canonicalBleUuid('180a'),
-        '0000180a-0000-1000-8000-00805f9b34fb',
-      );
+      expect(canonicalBleUuid('180a'), '0000180a-0000-1000-8000-00805f9b34fb');
     });
   });
 

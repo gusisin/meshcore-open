@@ -32,7 +32,12 @@ enum MeshBleAdapterState {
   off,
 }
 
-enum MeshBleConnectionState { disconnected, connecting, connected, disconnecting }
+enum MeshBleConnectionState {
+  disconnected,
+  connecting,
+  connected,
+  disconnecting,
+}
 
 class MeshBleAdvertisementData {
   final String advName;

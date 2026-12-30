@@ -4071,9 +4071,7 @@ class MeshCoreConnector extends ChangeNotifier {
       if (PlatformInfo.isLinux) {
         Future<void> attemptConnect() {
           return device
-              .connect(
-                timeout: connectTimeout,
-              )
+              .connect(timeout: connectTimeout)
               .timeout(
                 connectTimeout + const Duration(seconds: 2),
                 onTimeout: () {
@@ -4165,9 +4163,7 @@ class MeshCoreConnector extends ChangeNotifier {
         }
       } else {
         Future<void> attemptConnect() {
-          final connect = device.connect(
-            timeout: connectTimeout,
-          );
+          final connect = device.connect(timeout: connectTimeout);
           // On web the plugin's timeout does not cover the browser's connect.
           return PlatformInfo.isWeb
               ? connect.timeout(
@@ -4305,9 +4301,7 @@ class MeshCoreConnector extends ChangeNotifier {
             rethrow;
           }
           await device
-              .connect(
-                timeout: const Duration(seconds: 15),
-              )
+              .connect(timeout: const Duration(seconds: 15))
               .timeout(connectTimeout);
           services = await device.discoverServices();
         } else {
@@ -4328,7 +4322,10 @@ class MeshCoreConnector extends ChangeNotifier {
       }
 
       for (var characteristic in uartService.characteristics) {
-        if (bleUuidEquals(characteristic.uuid, MeshCoreUuids.rxCharacteristic)) {
+        if (bleUuidEquals(
+          characteristic.uuid,
+          MeshCoreUuids.rxCharacteristic,
+        )) {
           _rxCharacteristic = characteristic;
         } else if (bleUuidEquals(
           characteristic.uuid,
@@ -4477,9 +4474,7 @@ class MeshCoreConnector extends ChangeNotifier {
       remoteId,
     );
     final needsBondRecovery =
-        (pluginBondState != null &&
-            pluginBondState != true) ||
-        !trustedByBluez;
+        (pluginBondState != null && pluginBondState != true) || !trustedByBluez;
     if (!needsBondRecovery) {
       return false;
     }
@@ -4517,9 +4512,7 @@ class MeshCoreConnector extends ChangeNotifier {
     return StateError('Linux connect stage failure: $error');
   }
 
-  Future<bool?> _getLinuxPluginBondState(
-    MeshBleDevice device,
-  ) async {
+  Future<bool?> _getLinuxPluginBondState(MeshBleDevice device) async {
     try {
       return await device.isPaired();
     } catch (error) {

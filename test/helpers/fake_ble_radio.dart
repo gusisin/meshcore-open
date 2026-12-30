@@ -8,7 +8,7 @@ import 'package:meshcore_open/review_mode/review_radio.dart';
 
 /// In-memory [BleRadio] for unit and widget tests.
 class FakeBleRadio extends BleRadio {
-  FakeBleRadio();
+  FakeBleRadio() : deviceId = 'aa:bb:cc:dd:ee:01', deviceName = 'MeshCore-HX01';
 
   bool supported = true;
   MeshBleAdapterState adapter = MeshBleAdapterState.on;
@@ -295,10 +295,7 @@ class FakeBleDevice implements MeshBleDevice {
       throw Exception('NetworkError: GATT Server is disconnected.');
     }
     return [
-      MeshBleService(
-        uuid: MeshCoreUuids.service,
-        characteristics: [rx, tx],
-      ),
+      MeshBleService(uuid: MeshCoreUuids.service, characteristics: [rx, tx]),
     ];
   }
 

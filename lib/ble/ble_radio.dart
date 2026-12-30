@@ -5,7 +5,11 @@ import 'universal_ble_radio.dart';
 ///
 /// Production uses [UniversalBleRadio]. Tests replace [instance] with a fake.
 abstract class BleRadio {
-  static BleRadio instance = UniversalBleRadio();
+  static BleRadio? _instance;
+
+  static BleRadio get instance => _instance ??= UniversalBleRadio();
+
+  static set instance(BleRadio value) => _instance = value;
 
   Future<bool> isSupported();
 

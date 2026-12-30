@@ -9,7 +9,13 @@ import 'ble_radio.dart';
 
 /// [BleRadio] over the public universal_ble API.
 class UniversalBleRadio extends BleRadio {
-  UniversalBleRadio() {
+  UniversalBleRadio();
+
+  bool _bound = false;
+
+  void _bind() {
+    if (_bound) return;
+    _bound = true;
     UniversalBle.onAvailabilityChange = _onAvailability;
     UniversalBle.onScanResult = _onScanResult;
     UniversalBle.onConnectionChange = _onConnectionChange;
@@ -65,6 +71,7 @@ class UniversalBleRadio extends BleRadio {
 
   @override
   Future<bool> isSupported() async {
+    _bind();
     try {
       if (PlatformInfo.isWeb) {
         try {
@@ -73,7 +80,8 @@ class UniversalBleRadio extends BleRadio {
         } on WebBluetoothGloballyDisabled {
           return false;
         } on UniversalBleException catch (error) {
-          if (error.code == UniversalBleErrorCode.webBluetoothGloballyDisabled ||
+          if (error.code ==
+                  UniversalBleErrorCode.webBluetoothGloballyDisabled ||
               error.code == UniversalBleErrorCode.bluetoothNotAvailable) {
             return false;
           }
@@ -91,6 +99,7 @@ class UniversalBleRadio extends BleRadio {
 
   @override
   Future<MeshBleAdapterState> currentAdapterState() async {
+    _bind();
     try {
       if (PlatformInfo.isWeb) {
         _adapterState = MeshBleAdapterState.on;
@@ -107,6 +116,7 @@ class UniversalBleRadio extends BleRadio {
 
   @override
   Future<void> turnOn() async {
+    _bind();
     try {
       await UniversalBle.enableBluetooth();
     } catch (_) {
@@ -116,8 +126,10 @@ class UniversalBleRadio extends BleRadio {
   }
 
   @override
-  Future<void> requestPermissions() =>
-      UniversalBle.requestPermissions(withAndroidFineLocation: false);
+  Future<void> requestPermissions() {
+    _bind();
+    return UniversalBle.requestPermissions(withAndroidFineLocation: false);
+  }
 
   @override
   Future<void> startScan({
@@ -125,6 +137,7 @@ class UniversalBleRadio extends BleRadio {
     Duration? timeout,
     bool lowLatency = false,
   }) async {
+    _bind();
     _lastScanError = null;
     _currentScanResults.clear();
     _scanTimeout?.cancel();
@@ -178,6 +191,7 @@ class UniversalBleRadio extends BleRadio {
 
   @override
   Future<void> stopScan() async {
+    _bind();
     _scanTimeout?.cancel();
     _scanTimeout = null;
     if (PlatformInfo.isWeb) {
@@ -196,6 +210,7 @@ class UniversalBleRadio extends BleRadio {
 
   @override
   Future<List<MeshBleDevice>> systemDevices(List<String> withServices) async {
+    _bind();
     try {
       final devices = await UniversalBle.getSystemDevices(
         withServices: withServices,
@@ -209,8 +224,10 @@ class UniversalBleRadio extends BleRadio {
   }
 
   @override
-  MeshBleDevice deviceFromId(String id, {String platformName = ''}) =>
-      _deviceFor(id, platformName);
+  MeshBleDevice deviceFromId(String id, {String platformName = ''}) {
+    _bind();
+    return _deviceFor(id, platformName);
+  }
 
   void _onAvailability(AvailabilityState state) {
     _adapterState = _mapAvailability(state);
@@ -276,7 +293,7 @@ class UniversalBleRadio extends BleRadio {
 
   String _deviceKey(String id) => UniversalBle.canonicalDeviceId(id);
 
-  void registerCharacteristics(
+  void _registerCharacteristics(
     String deviceId,
     List<_UniversalBleCharacteristic> characteristics,
   ) {
@@ -407,7 +424,7 @@ class _UniversalBleDevice implements MeshBleDevice {
         ),
       );
     }
-    _radio.registerCharacteristics(remoteId.str, registered);
+    _radio._registerCharacteristics(remoteId.str, registered);
     return mapped;
   }
 

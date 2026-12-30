@@ -27,8 +27,14 @@ jobs:
             exit 1
           fi
 
+      - name: Reject flutter_blue_plus
+        run: bash scripts/check_no_flutter_blue_plus.sh
+
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Reject resolved flutter_blue_plus
+        run: bash scripts/check_no_flutter_blue_plus.sh
 
       - name: Check web fallback font pins
         run: |

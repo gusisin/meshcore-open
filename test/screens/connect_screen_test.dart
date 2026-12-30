@@ -344,9 +344,7 @@ void main() {
   ) async {
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     final connector = _FakeMeshCoreConnector()
-      ..fakeScanResults = [
-        fakeScanResult(id: 'AA:BB:CC:DD:EE:01', rssi: -70),
-      ];
+      ..fakeScanResults = [fakeScanResult(id: 'AA:BB:CC:DD:EE:01', rssi: -70)];
     await tester.pumpWidget(
       _buildTestApp(connector, home: const ScannerScreen()),
     );

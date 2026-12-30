@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../branding/brand_config.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../l10n/l10n.dart';
 import '../theme/mesh_theme.dart';
@@ -81,7 +82,8 @@ class _AboutScreenState extends State<AboutScreen> {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(MeshRadii.sm),
                       child: Image.asset(
-                        'assets/images/mesh-icon.png',
+                        BrandConfig.current.logoAsset ??
+                            'assets/images/mesh-icon.png',
                         width: 56,
                         height: 56,
                         excludeFromSemantics: true,
@@ -93,7 +95,7 @@ class _AboutScreenState extends State<AboutScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            l10n.appTitle,
+                            BrandConfig.current.titleOr(l10n.appTitle),
                             style: theme.textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
@@ -150,7 +152,9 @@ class _AboutScreenState extends State<AboutScreen> {
                       title: l10n.about_openSourceLicenses,
                       onTap: () => showLicensePage(
                         context: context,
-                        applicationName: l10n.appTitle,
+                        applicationName: BrandConfig.current.titleOr(
+                          l10n.appTitle,
+                        ),
                         applicationVersion: version,
                         applicationLegalese: legalese,
                       ),

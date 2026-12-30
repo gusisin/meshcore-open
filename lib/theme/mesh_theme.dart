@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import '../branding/brand_config.dart';
 import '../models/custom_theme.dart';
 import 'theme_icons.dart';
 
@@ -120,6 +121,9 @@ class MeshFonts {
   MeshFonts._();
 
   static const sans = 'Inter';
+
+  /// Install-time brand font when one is configured, otherwise [sans].
+  static String get brandSans => BrandConfig.current.fontFamily ?? sans;
   static const mono = 'JetBrains Mono';
   static const display = 'Instrument Serif';
   static const emoji = 'Noto Color Emoji';
@@ -401,7 +405,7 @@ class MeshTheme {
         ).black.apply(
           bodyColor: scheme.onSurface,
           displayColor: scheme.onSurface,
-          fontFamily: MeshFonts.sans,
+          fontFamily: MeshFonts.brandSans,
           fontFamilyFallback: MeshFonts.sansFallback,
         );
 
@@ -431,7 +435,7 @@ class MeshTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: scheme.surface,
       canvasColor: scheme.surface,
-      fontFamily: MeshFonts.sans,
+      fontFamily: MeshFonts.brandSans,
       fontFamilyFallback: MeshFonts.sansFallback,
       textTheme: baseText,
       dividerColor: scheme.outlineVariant,
