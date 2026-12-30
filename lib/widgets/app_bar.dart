@@ -5,7 +5,9 @@ import 'package:meshcore_open/connector/meshcore_connector.dart';
 import 'package:meshcore_open/widgets/battery_indicator.dart';
 import 'package:provider/provider.dart';
 
+import '../branding/brand_config.dart';
 import '../l10n/l10n.dart';
+import 'brand_logo.dart';
 import 'connect_sheet.dart';
 import 'radio_stats_entry.dart';
 import 'snr_indicator.dart';
@@ -57,7 +59,10 @@ class AppBarTitle extends StatelessWidget {
         return Row(
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
-            leading ?? const SizedBox.shrink(),
+            leading ??
+                (BrandConfig.current.logoAsset != null
+                    ? const BrandLogo(height: 26)
+                    : const SizedBox.shrink()),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -325,7 +325,9 @@ class AppSettingsService extends ChangeNotifier {
       return autoHolidayTheme ?? _themeById(_settings.activeThemeId);
     }
     // An install-time brand theme replaces the stock look until the user
-    // picks a theme of their own. Holiday auto-switch stays on otherwise.
+    // picks a theme of their own. A paired light/dark brand is applied in
+    // MaterialApp instead, so the appearance setting still switches modes.
+    if (BrandConfig.current.hasPairedThemes) return null;
     return BrandConfig.current.theme ?? autoHolidayTheme;
   }
 

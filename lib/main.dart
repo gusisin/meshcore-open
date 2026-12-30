@@ -628,6 +628,11 @@ class _MeshCoreAppState extends State<MeshCoreApp> with WidgetsBindingObserver {
       child: Consumer<AppSettingsService>(
         builder: (context, settingsService, child) {
           final customTheme = settingsService.activeCustomTheme;
+          final brandPair =
+              settingsService.settings.activeThemeId == null &&
+              BrandConfig.current.hasPairedThemes;
+          ThemeData branded(ThemeData theme) =>
+              brandPair ? MeshTheme.withBrandChrome(theme) : theme;
           return MaterialApp(
             navigatorKey: _navigatorKey,
             title: BrandConfig.current.titleOr('MeshCore Open'),
@@ -643,13 +648,23 @@ class _MeshCoreAppState extends State<MeshCoreApp> with WidgetsBindingObserver {
               settingsService.settings.languageOverride,
             ),
             localeListResolutionCallback: resolveAppLocale,
-            theme: customTheme != null
-                ? MeshTheme.fromCustom(customTheme)
-                : MeshTheme.light(),
-            darkTheme: customTheme != null
-                ? MeshTheme.fromCustom(customTheme)
-                : MeshTheme.dark(),
-            themeMode: customTheme != null
+            theme: branded(
+              brandPair
+                  ? MeshTheme.fromCustom(BrandConfig.current.lightTheme!)
+                  : customTheme != null
+                  ? MeshTheme.fromCustom(customTheme)
+                  : MeshTheme.light(),
+            ),
+            darkTheme: branded(
+              brandPair
+                  ? MeshTheme.fromCustom(BrandConfig.current.darkTheme!)
+                  : customTheme != null
+                  ? MeshTheme.fromCustom(customTheme)
+                  : MeshTheme.dark(),
+            ),
+            themeMode: brandPair
+                ? _themeModeFromSetting(settingsService.settings.themeMode)
+                : customTheme != null
                 ? (customTheme.isDark ? ThemeMode.dark : ThemeMode.light)
                 : _themeModeFromSetting(settingsService.settings.themeMode),
             builder: (context, child) {

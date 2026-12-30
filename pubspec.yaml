@@ -137,7 +137,6 @@ flutter:
 
   assets:
     - assets/images/
-    - assets/branding/
     - assets/icons/
     - assets/fonts/
     - assets/themes/halloween/

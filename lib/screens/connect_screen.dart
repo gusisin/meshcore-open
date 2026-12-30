@@ -3,12 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../branding/brand_config.dart';
 import '../connector/meshcore_connector.dart';
 import '../l10n/l10n.dart';
 import '../review_mode/review_mode_entry.dart';
 import '../theme/mesh_theme.dart';
 import '../utils/platform_info.dart';
 import '../widgets/adaptive_app_bar_title.dart';
+import '../widgets/brand_logo.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/get_node_banner.dart';
 import '../widgets/mesh_ui.dart';
@@ -107,6 +109,13 @@ class _ConnectScreenState extends State<ConnectScreen>
 
     return Scaffold(
       appBar: AppBar(
+        leading: BrandConfig.current.logoAsset != null
+            ? const Padding(
+                padding: EdgeInsets.only(left: 12),
+                child: BrandLogo(height: 28),
+              )
+            : null,
+        leadingWidth: BrandConfig.current.logoAsset != null ? 148 : null,
         title: ReviewModeLongPress(
           child: AdaptiveAppBarTitle(l10n.connectSheet_title),
         ),
@@ -134,6 +143,11 @@ class _ConnectScreenState extends State<ConnectScreen>
               )
             : Column(
                 children: [
+                  if (BrandConfig.current.logoAsset != null)
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: BrandLogo(height: 36),
+                    ),
                   if (!cramped)
                     Consumer<MeshCoreConnector>(
                       builder: (context, connector, _) =>

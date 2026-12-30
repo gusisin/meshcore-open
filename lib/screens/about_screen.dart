@@ -7,6 +7,7 @@ import '../helpers/snack_bar_builder.dart';
 import '../l10n/l10n.dart';
 import '../theme/mesh_theme.dart';
 import '../widgets/adaptive_app_bar_title.dart';
+import '../widgets/brand_logo.dart';
 import '../widgets/mesh_nav_tile.dart';
 import '../widgets/mesh_ui.dart';
 
@@ -79,16 +80,18 @@ class _AboutScreenState extends State<AboutScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(MeshRadii.sm),
-                      child: Image.asset(
-                        BrandConfig.current.logoAsset ??
-                            'assets/images/mesh-icon.png',
-                        width: 56,
-                        height: 56,
-                        excludeFromSemantics: true,
+                    if (BrandConfig.current.logoAsset != null)
+                      const BrandLogo(height: 40)
+                    else
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(MeshRadii.sm),
+                        child: Image.asset(
+                          'assets/images/mesh-icon.png',
+                          width: 56,
+                          height: 56,
+                          excludeFromSemantics: true,
+                        ),
                       ),
-                    ),
                     const SizedBox(width: 16),
                     Expanded(
                       child: Column(
@@ -113,6 +116,15 @@ class _AboutScreenState extends State<AboutScreen> {
                             l10n.settings_aboutDescription,
                             style: theme.textTheme.bodyMedium,
                           ),
+                          if (BrandConfig.current.isActive) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              'Based on MeshCore Open. This build is not an official MeshCore release.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),

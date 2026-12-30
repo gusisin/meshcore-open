@@ -1,0 +1,12 @@
+{
+  "appName": "Preptorum Mesh",
+  "theme": "preptorum",
+  "themeName": "Preptorum",
+  "background": "#141414",
+  "accent": "#C9A55C",
+  "lightBackground": "#F7F4EF",
+  "lightAccent": "#6B4A12",
+  "logo": "brands/preptorum/logo-light.png",
+  "logoLight": "brands/preptorum/logo-navy.png",
+  "fontFamily": "Segoe UI"
+}

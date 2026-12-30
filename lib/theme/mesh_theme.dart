@@ -350,6 +350,30 @@ class MeshTheme {
   /// near-white on dark backgrounds and near-black on light ones. Status
   /// colors (warning, error, secondary) come from the stock theme of the
   /// same brightness so they keep their meaning.
+  /// Card and button shapes used by the Preptorum drive apps: 12px cards and
+  /// 10px buttons. Called only while that brand preset is active.
+  static ThemeData withBrandChrome(ThemeData theme) {
+    final radius = BorderRadius.circular(12);
+    final buttonRadius = BorderRadius.circular(10);
+    final buttonShape = RoundedRectangleBorder(borderRadius: buttonRadius);
+    ButtonStyle reshape(ButtonStyle? style) => (style ?? const ButtonStyle())
+        .copyWith(shape: WidgetStatePropertyAll(buttonShape));
+    return theme.copyWith(
+      cardTheme: theme.cardTheme.copyWith(
+        shape: RoundedRectangleBorder(borderRadius: radius),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: reshape(theme.filledButtonTheme.style),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: reshape(theme.elevatedButtonTheme.style),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: reshape(theme.outlinedButtonTheme.style),
+      ),
+    );
+  }
+
   static ThemeData fromCustom(CustomTheme custom) {
     final dark = custom.isDark;
     final bg = custom.background;

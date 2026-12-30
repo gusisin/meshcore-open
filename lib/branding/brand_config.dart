@@ -13,7 +13,10 @@ class BrandConfig {
   const BrandConfig({
     this.appName,
     this.theme,
+    this.lightTheme,
+    this.darkTheme,
     this.logoAsset,
+    this.logoAssetLight,
     this.fontFamily,
   });
 
@@ -21,12 +24,24 @@ class BrandConfig {
 
   final String? appName;
   final CustomTheme? theme;
+
+  /// Light and dark pair. When both are set, the install follows the
+  /// user's light/dark setting instead of locking to one brightness.
+  final CustomTheme? lightTheme;
+  final CustomTheme? darkTheme;
   final String? logoAsset;
+
+  /// Wordmark for light surfaces. [logoAsset] is used on dark surfaces.
+  final String? logoAssetLight;
   final String? fontFamily;
+
+  bool get hasPairedThemes => lightTheme != null && darkTheme != null;
 
   bool get isActive =>
       appName != null ||
       theme != null ||
+      lightTheme != null ||
+      darkTheme != null ||
       logoAsset != null ||
       fontFamily != null;
 
@@ -55,13 +70,29 @@ class BrandConfig {
     const theme = String.fromEnvironment('BRAND_THEME');
     const logo = String.fromEnvironment('BRAND_LOGO');
     const font = String.fromEnvironment('BRAND_FONT');
+    final named = theme.isNotEmpty ? theme : null;
+    final resolved = named != null
+        ? _themeNamed(named, config.theme)
+        : config.theme;
+    final pair = named != null && BrandPresets.isPreptorum(named);
     return BrandConfig(
       appName: name.isNotEmpty ? name : config.appName,
-      theme: theme.isNotEmpty ? _themeNamed(theme, config.theme) : config.theme,
-      logoAsset: logo.isNotEmpty ? logo : config.logoAsset,
-      fontFamily: font.isNotEmpty ? font : config.fontFamily,
+      theme: resolved,
+      lightTheme: pair ? BrandPresets.preptorumLight : config.lightTheme,
+      darkTheme: pair ? BrandPresets.preptorum : config.darkTheme,
+      logoAsset: logo.isNotEmpty
+          ? logo
+          : (config.logoAsset ?? (pair ? _preptorumLogoDark : null)),
+      logoAssetLight:
+          config.logoAssetLight ?? (pair ? _preptorumLogoLight : null),
+      fontFamily: font.isNotEmpty
+          ? font
+          : (config.fontFamily ?? (pair ? 'Segoe UI' : null)),
     );
   }
+
+  static const _preptorumLogoDark = 'brands/preptorum/logo-light.png';
+  static const _preptorumLogoLight = 'brands/preptorum/logo-navy.png';
 
   static BrandConfig _fromJson(Map<String, dynamic>? json) {
     if (json == null) return const BrandConfig();
@@ -78,10 +109,30 @@ class BrandConfig {
     } else if (themeName != null && themeName.isNotEmpty) {
       theme = _themeNamed(themeName, null);
     }
+    final pair = themeName != null && BrandPresets.isPreptorum(themeName);
+    CustomTheme? lightTheme;
+    CustomTheme? darkTheme;
+    if (pair) {
+      lightTheme = BrandPresets.preptorumLight;
+      darkTheme = BrandPresets.preptorum;
+      theme ??= BrandPresets.preptorum;
+    }
+    if (json['lightBackground'] is String && json['lightAccent'] is String) {
+      lightTheme = CustomTheme(
+        id: BrandPresets.preptorumLightId,
+        name: 'Preptorum Light',
+        background:
+            parseHexColor(json['lightBackground']) ?? const Color(0xFFF7F4EF),
+        accent: parseHexColor(json['lightAccent']) ?? const Color(0xFF6B4A12),
+      );
+    }
     return BrandConfig(
       appName: json['appName'] as String? ?? json['title'] as String?,
       theme: theme,
+      lightTheme: lightTheme,
+      darkTheme: darkTheme,
       logoAsset: json['logo'] as String?,
+      logoAssetLight: json['logoLight'] as String?,
       fontFamily: json['fontFamily'] as String?,
     );
   }
@@ -91,7 +142,10 @@ class BrandConfig {
     return BrandConfig(
       appName: overlay.appName ?? base.appName,
       theme: overlay.theme ?? base.theme,
+      lightTheme: overlay.lightTheme ?? base.lightTheme,
+      darkTheme: overlay.darkTheme ?? base.darkTheme,
       logoAsset: overlay.logoAsset ?? base.logoAsset,
+      logoAssetLight: overlay.logoAssetLight ?? base.logoAssetLight,
       fontFamily: overlay.fontFamily ?? base.fontFamily,
     );
   }
@@ -110,6 +164,6 @@ class BrandConfig {
   }
 }
 
-/// Bundled example used by `--dart-define=BRAND_THEME=preptorum`.
+/// Example brand file. It is bundled only when the preptorum preset is applied.
 Future<String> loadPreptorumExample() =>
-    rootBundle.loadString('assets/branding/preptorum.json');
+    rootBundle.loadString('brands/preptorum/brand.json');
