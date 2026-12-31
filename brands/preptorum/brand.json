@@ -1,5 +1,6 @@
 {
-  "appName": "Preptorum Mesh",
+  "appName": "Mesh Client",
+  "zeroInfrastructure": true,
   "theme": "preptorum",
   "themeName": "Preptorum",
   "background": "#141414",

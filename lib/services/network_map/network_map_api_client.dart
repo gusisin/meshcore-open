@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
+import '../../branding/brand_config.dart';
+
 const String networkMapBaseUrl = 'https://map.meshcoreopen.org';
 
 /// Largest bbox span the read endpoints accept, in degrees.
@@ -248,6 +250,9 @@ class NetworkMapApiClient {
     String path,
     Map<String, String> query,
   ) async {
+    if (BrandConfig.current.restrictThirdPartyNetwork) {
+      throw NetworkMapApiException(0);
+    }
     final uri = Uri.parse(
       '$baseUrl$path',
     ).replace(queryParameters: query.isEmpty ? null : query);

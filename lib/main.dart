@@ -174,12 +174,14 @@ void main() async {
     appSettingsService.settings.publicIpfsGateway,
   );
   MessageUrlImageHelper.loadLinkImages.value =
+      !BrandConfig.current.restrictThirdPartyNetwork &&
       appSettingsService.settings.loadLinkImages;
   appSettingsService.addListener(() {
     notificationService.setPublicIpfsGateway(
       appSettingsService.settings.publicIpfsGateway,
     );
     MessageUrlImageHelper.loadLinkImages.value =
+        !BrandConfig.current.restrictThirdPartyNetwork &&
         appSettingsService.settings.loadLinkImages;
   });
   await notificationService.initialize();

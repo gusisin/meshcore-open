@@ -67,8 +67,8 @@ cp brands/preptorum/brand.json web/brand.json
 python3 - << 'PY'
 from pathlib import Path
 html = Path('web/index.html').read_text()
-html = html.replace('content="MeshCore Open"', 'content="Preptorum Mesh"')
-html = html.replace('<title>MeshCore Open</title>', '<title>Preptorum Mesh</title>')
+html = html.replace('content="MeshCore Open"', 'content="Mesh Client"')
+html = html.replace('<title>MeshCore Open</title>', '<title>Mesh Client</title>')
 html = html.replace('content="#F4F6F8"', 'content="#F7F4EF"')
 html = html.replace('content="#0B1220"', 'content="#141414"')
 html = html.replace('background: #F4F6F8;', 'background: #F7F4EF;')
@@ -78,7 +78,7 @@ html = html.replace('background: #0EA5E9;', 'background: #C9A55C;')
 Path('web/index.html').write_text(html)
 
 manifest = Path('web/manifest.json').read_text()
-manifest = manifest.replace('MeshCore Open', 'Preptorum Mesh')
+manifest = manifest.replace('MeshCore Open', 'Mesh Client')
 manifest = manifest.replace('#0B1220', '#141414')
 Path('web/manifest.json').write_text(manifest)
 PY

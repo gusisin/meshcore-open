@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../branding/brand_config.dart';
 import '../helpers/gif_helper.dart';
 import '../helpers/mention_autocomplete.dart';
 import '../l10n/l10n.dart';
@@ -37,6 +38,7 @@ class ChatComposerAction {
 
 /// Opens the GIF picker and puts the chosen GIF into [controller].
 void showChatGifPicker(BuildContext context, TextEditingController controller) {
+  if (BrandConfig.current.restrictThirdPartyNetwork) return;
   showMeshSheet<void>(
     context,
     builder: (context) => GifPicker(

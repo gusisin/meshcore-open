@@ -8,6 +8,7 @@ import 'package:meshcore_open/widgets/app_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../branding/brand_config.dart';
 import '../chats/conversation.dart' show channelDisplayName;
 import '../chats/conversation_avatar.dart';
 import '../chats/conversation_preview.dart';
@@ -1675,11 +1676,16 @@ mixin ChannelActions<T extends StatefulWidget> on State<T> {
                                         title: context.l10n.community_qrTitle,
                                         instructions: context.l10n
                                             .community_qrInstructions(name),
-                                        embeddedImage: Image.asset(
-                                          'assets/images/mesh-icon.png',
-                                          width: 40,
-                                          height: 40,
-                                        ),
+                                        embeddedImage:
+                                            BrandConfig
+                                                .current
+                                                .hideMeshCoreLogos
+                                            ? null
+                                            : Image.asset(
+                                                'assets/images/mesh-icon.png',
+                                                width: 40,
+                                                height: 40,
+                                              ),
                                       );
                                     }
                                   },
@@ -1955,11 +1961,9 @@ mixin ChannelActions<T extends StatefulWidget> on State<T> {
       data: community.toQrJson(),
       title: context.l10n.community_qrTitle,
       instructions: context.l10n.community_qrInstructions(community.name),
-      embeddedImage: Image.asset(
-        'assets/images/mesh-icon.png',
-        width: 40,
-        height: 40,
-      ),
+      embeddedImage: BrandConfig.current.hideMeshCoreLogos
+          ? null
+          : Image.asset('assets/images/mesh-icon.png', width: 40, height: 40),
     );
   }
 

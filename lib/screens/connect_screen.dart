@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../branding/brand_config.dart';
+import '../branding/legal_copy.dart';
 import '../connector/meshcore_connector.dart';
 import '../l10n/l10n.dart';
 import '../review_mode/review_mode_entry.dart';
@@ -139,6 +141,14 @@ class _ConnectScreenState extends State<ConnectScreen>
                       builder: (context, connector, _) =>
                           _ConnectionStatusHeader(connector: connector),
                     ),
+                  if (BrandConfig.current.isActive)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                      child: Text(
+                        LegalCopy.safety,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
                   Expanded(
                     child: TabBarView(
                       controller: _tabController,
@@ -161,7 +171,9 @@ class _ConnectScreenState extends State<ConnectScreen>
                 ],
               ),
       ),
-      bottomNavigationBar: const GetNodeBanner(),
+      bottomNavigationBar: BrandConfig.current.restrictThirdPartyNetwork
+          ? null
+          : const GetNodeBanner(),
     );
   }
 }

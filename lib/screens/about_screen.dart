@@ -3,6 +3,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../branding/brand_config.dart';
+import '../branding/legal_copy.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../l10n/l10n.dart';
 import '../theme/mesh_theme.dart';
@@ -82,7 +83,7 @@ class _AboutScreenState extends State<AboutScreen> {
                   children: [
                     if (BrandConfig.current.logoAsset != null)
                       const BrandLogo(height: 40)
-                    else
+                    else if (!BrandConfig.current.hideMeshCoreLogos)
                       ClipRRect(
                         borderRadius: BorderRadius.circular(MeshRadii.sm),
                         child: Image.asset(
@@ -119,7 +120,21 @@ class _AboutScreenState extends State<AboutScreen> {
                           if (BrandConfig.current.isActive) ...[
                             const SizedBox(height: 8),
                             Text(
-                              'Based on MeshCore Open. This build is not an official MeshCore release.',
+                              LegalCopy.basedOn,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              LegalCopy.safety,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              LegalCopy.trademark,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: scheme.onSurfaceVariant,
                               ),

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../branding/brand_config.dart';
 import '../models/image_codec_support.dart';
 import '../utils/app_logger.dart';
 import '../widgets/image_send_codec_binding.dart';
@@ -587,6 +588,9 @@ class ImageCodecService extends ChangeNotifier implements ImageSendCodec {
   Future<ImageCodecModelRecord> downloadPresetModel(
     ImageCodecModelSpec spec,
   ) async {
+    if (BrandConfig.current.restrictThirdPartyNetwork) {
+      throw StateError('Model downloads are off in this offline build.');
+    }
     if (spec.urlsArePlaceholders) {
       throw StateError(
         'Model "${spec.id}" has placeholder URLs that have never been fetched. '
@@ -620,6 +624,9 @@ class ImageCodecService extends ChangeNotifier implements ImageSendCodec {
     String? fileName,
     String? id,
   }) async {
+    if (BrandConfig.current.restrictThirdPartyNetwork) {
+      throw StateError('Model downloads are off in this offline build.');
+    }
     final uri = Uri.tryParse(sourceUrl);
     if (uri == null || !uri.hasScheme) {
       throw ArgumentError('Invalid model URL.');

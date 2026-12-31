@@ -1,5 +1,7 @@
 # MeshCore Open
 
+The Preptorum name and logos are not licensed under the MIT licence.
+
 Open-source Flutter client for MeshCore LoRa mesh networking devices.
 
 ## Overview

@@ -21,6 +21,7 @@ class BrandConfig {
     this.fontFamily,
     this.offlineMap,
     this.preferOfflineMap = false,
+    this.zeroInfrastructure = false,
   });
 
   static BrandConfig current = const BrandConfig();
@@ -43,6 +44,19 @@ class BrandConfig {
 
   /// When true, the stock automatic raster choice opens the offline map.
   final bool preferOfflineMap;
+
+  /// Drive / no-internet install. Third-party network calls stay off.
+  final bool zeroInfrastructure;
+
+  bool get isPreptorum =>
+      theme?.id == BrandPresets.preptorumId ||
+      darkTheme?.id == BrandPresets.preptorumId;
+
+  /// Preptorum builds and zero-infrastructure installs make no third-party
+  /// network calls unless a later change turns one back on.
+  bool get restrictThirdPartyNetwork => zeroInfrastructure || isPreptorum;
+
+  bool get hideMeshCoreLogos => isPreptorum;
 
   bool get hasPairedThemes => lightTheme != null && darkTheme != null;
 
@@ -85,7 +99,9 @@ class BrandConfig {
         : config.theme;
     final pair = named != null && BrandPresets.isPreptorum(named);
     return BrandConfig(
-      appName: name.isNotEmpty ? name : config.appName,
+      appName: name.isNotEmpty
+          ? name
+          : (config.appName ?? (pair ? 'Mesh Client' : null)),
       theme: resolved,
       lightTheme: pair ? BrandPresets.preptorumLight : config.lightTheme,
       darkTheme: pair ? BrandPresets.preptorum : config.darkTheme,
@@ -101,6 +117,7 @@ class BrandConfig {
           config.offlineMap ??
           (pair ? OfflineMapConfig.preptorumDefaults : null),
       preferOfflineMap: config.preferOfflineMap || pair,
+      zeroInfrastructure: config.zeroInfrastructure || pair,
     );
   }
 
@@ -140,7 +157,10 @@ class BrandConfig {
       );
     }
     return BrandConfig(
-      appName: json['appName'] as String? ?? json['title'] as String?,
+      appName:
+          json['appName'] as String? ??
+          json['title'] as String? ??
+          (pair ? 'Mesh Client' : null),
       theme: theme,
       lightTheme: lightTheme,
       darkTheme: darkTheme,
@@ -151,6 +171,10 @@ class BrandConfig {
           OfflineMapConfig.fromJson(json['offlineMap']) ??
           (pair ? OfflineMapConfig.preptorumDefaults : null),
       preferOfflineMap: pair || json['offlineMap'] is Map,
+      zeroInfrastructure:
+          pair ||
+          json['zeroInfrastructure'] == true ||
+          json['offlineOnly'] == true,
     );
   }
 
@@ -166,6 +190,7 @@ class BrandConfig {
       fontFamily: overlay.fontFamily ?? base.fontFamily,
       offlineMap: overlay.offlineMap ?? base.offlineMap,
       preferOfflineMap: overlay.preferOfflineMap || base.preferOfflineMap,
+      zeroInfrastructure: overlay.zeroInfrastructure || base.zeroInfrastructure,
     );
   }
 

@@ -333,6 +333,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   OfflineMapConfig? _offlineBasemap(AppSettings settings) {
     final config = BrandConfig.current.offlineMap;
     if (config == null) return null;
+    if (BrandConfig.current.restrictThirdPartyNetwork) return config;
     if (settings.mapRasterSourceId == OfflineMapConfig.sourceId) return config;
     if (settings.mapRasterSourceId == 'osm_auto' &&
         BrandConfig.current.preferOfflineMap) {
@@ -342,6 +343,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   }
 
   void _requestOnlineData() {
+    if (BrandConfig.current.restrictThirdPartyNetwork) return;
     try {
       _online.requestBounds(
         _mapController.camera.visibleBounds,
@@ -1040,7 +1042,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   children: [
                     if (_offlineBasemap(settings) case final offline?)
                       OfflineMapLayer(config: offline)
-                    else
+                    else if (!BrandConfig.current.restrictThirdPartyNetwork)
                       tileCache.buildTileLayer(context),
                     if (_polylines.isNotEmpty && _isBuildingPathTrace)
                       PolylineLayer(polylines: _polylines),

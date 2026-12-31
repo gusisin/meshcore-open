@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../branding/brand_config.dart';
 import '../../connector/meshcore_connector.dart';
 import '../../connector/meshcore_protocol.dart';
 import '../../storage/prefs_manager.dart';
@@ -170,7 +171,9 @@ class NetworkMapUploadService extends ChangeNotifier {
     _sync();
   }
 
-  bool get enabled => _settings.settings.networkMapUploadEnabled;
+  bool get enabled =>
+      !BrandConfig.current.restrictThirdPartyNetwork &&
+      _settings.settings.networkMapUploadEnabled;
 
   /// True while frames are being collected.
   bool get isActive => _frameSub != null;

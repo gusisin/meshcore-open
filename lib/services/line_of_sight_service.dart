@@ -5,6 +5,8 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
+import '../branding/brand_config.dart';
+
 typedef ElevationDataSource =
     Future<List<double?>> Function(List<LatLng> points);
 
@@ -383,6 +385,9 @@ class LineOfSightService {
     final dataSource = _elevationDataSource;
     if (dataSource != null) {
       return dataSource(points);
+    }
+    if (BrandConfig.current.restrictThirdPartyNetwork) {
+      return List<double?>.filled(points.length, null);
     }
 
     final uncached = <int, LatLng>{};
