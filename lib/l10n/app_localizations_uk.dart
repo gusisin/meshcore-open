@@ -1841,6 +1841,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get appSettings_rasterTileSource => 'Джерело растрових тайлів';
 
   @override
+  String get appSettings_offlineDriveMap => 'Offline map (on this drive)';
+
+  @override
+  String get appSettings_offlineDriveMapHint =>
+      'Vector map from the PMTiles file on this drive. No tile server.';
+
+  @override
   String get appSettings_stadiaEndpoint => 'Кінцева точка Stadia';
 
   @override

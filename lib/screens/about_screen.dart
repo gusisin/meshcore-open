@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../branding/brand_config.dart';
+import '../branding/legal_copy.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../l10n/l10n.dart';
 import '../theme/mesh_theme.dart';
 import '../widgets/adaptive_app_bar_title.dart';
+import '../widgets/brand_logo.dart';
 import '../widgets/mesh_nav_tile.dart';
 import '../widgets/mesh_ui.dart';
 
@@ -78,22 +81,25 @@ class _AboutScreenState extends State<AboutScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(MeshRadii.sm),
-                      child: Image.asset(
-                        'assets/images/mesh-icon.png',
-                        width: 56,
-                        height: 56,
-                        excludeFromSemantics: true,
+                    if (BrandConfig.current.logoAsset != null)
+                      const BrandLogo(height: 40)
+                    else if (!BrandConfig.current.hideMeshCoreLogos)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(MeshRadii.sm),
+                        child: Image.asset(
+                          'assets/images/mesh-icon.png',
+                          width: 56,
+                          height: 56,
+                          excludeFromSemantics: true,
+                        ),
                       ),
-                    ),
                     const SizedBox(width: 16),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            l10n.appTitle,
+                            BrandConfig.current.titleOr(l10n.appTitle),
                             style: theme.textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
@@ -111,6 +117,29 @@ class _AboutScreenState extends State<AboutScreen> {
                             l10n.settings_aboutDescription,
                             style: theme.textTheme.bodyMedium,
                           ),
+                          if (BrandConfig.current.isActive) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              LegalCopy.basedOn,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              LegalCopy.safety,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              LegalCopy.trademark,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -150,7 +179,9 @@ class _AboutScreenState extends State<AboutScreen> {
                       title: l10n.about_openSourceLicenses,
                       onTap: () => showLicensePage(
                         context: context,
-                        applicationName: l10n.appTitle,
+                        applicationName: BrandConfig.current.titleOr(
+                          l10n.appTitle,
+                        ),
                         applicationVersion: version,
                         applicationLegalese: legalese,
                       ),

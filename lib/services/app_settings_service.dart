@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../branding/brand_config.dart';
+import '../branding/brand_presets.dart';
 import '../models/app_settings.dart';
 import '../models/custom_theme.dart';
 import '../models/send_attempt_plan.dart';
@@ -318,8 +320,16 @@ class AppSettingsService extends ChangeNotifier {
   /// The theme in use, or null for the stock theme: the automatic holiday
   /// theme while one applies ([autoHolidayTheme]), otherwise the user's own
   /// choice ([AppSettings.activeThemeId]).
-  CustomTheme? get activeCustomTheme =>
-      autoHolidayTheme ?? _themeById(_settings.activeThemeId);
+  CustomTheme? get activeCustomTheme {
+    if (_settings.activeThemeId != null) {
+      return autoHolidayTheme ?? _themeById(_settings.activeThemeId);
+    }
+    // An install-time brand theme replaces the stock look until the user
+    // picks a theme of their own. A paired light/dark brand is applied in
+    // MaterialApp instead, so the appearance setting still switches modes.
+    if (BrandConfig.current.hasPairedThemes) return null;
+    return BrandConfig.current.theme ?? autoHolidayTheme;
+  }
 
   /// The user's own chosen theme, ignoring any automatic holiday theme.
   CustomTheme? get chosenCustomTheme => _themeById(_settings.activeThemeId);
@@ -327,6 +337,7 @@ class AppSettingsService extends ChangeNotifier {
   CustomTheme? _themeById(String? id) {
     if (id == null) return null;
     return CustomTheme.presetById(id) ??
+        BrandPresets.byId(id) ??
         _settings.customThemes.where((t) => t.id == id).firstOrNull;
   }
 

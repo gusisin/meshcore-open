@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import '../branding/brand_config.dart';
 import '../models/custom_theme.dart';
 import 'theme_icons.dart';
 
@@ -120,6 +121,9 @@ class MeshFonts {
   MeshFonts._();
 
   static const sans = 'Inter';
+
+  /// Install-time brand font when one is configured, otherwise [sans].
+  static String get brandSans => BrandConfig.current.fontFamily ?? sans;
   static const mono = 'JetBrains Mono';
   static const display = 'Instrument Serif';
   static const emoji = 'Noto Color Emoji';
@@ -346,6 +350,30 @@ class MeshTheme {
   /// near-white on dark backgrounds and near-black on light ones. Status
   /// colors (warning, error, secondary) come from the stock theme of the
   /// same brightness so they keep their meaning.
+  /// Card and button shapes used by the Preptorum drive apps: 12px cards and
+  /// 10px buttons. Called only while that brand preset is active.
+  static ThemeData withBrandChrome(ThemeData theme) {
+    final radius = BorderRadius.circular(12);
+    final buttonRadius = BorderRadius.circular(10);
+    final buttonShape = RoundedRectangleBorder(borderRadius: buttonRadius);
+    ButtonStyle reshape(ButtonStyle? style) => (style ?? const ButtonStyle())
+        .copyWith(shape: WidgetStatePropertyAll(buttonShape));
+    return theme.copyWith(
+      cardTheme: theme.cardTheme.copyWith(
+        shape: RoundedRectangleBorder(borderRadius: radius),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: reshape(theme.filledButtonTheme.style),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: reshape(theme.elevatedButtonTheme.style),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: reshape(theme.outlinedButtonTheme.style),
+      ),
+    );
+  }
+
   static ThemeData fromCustom(CustomTheme custom) {
     final dark = custom.isDark;
     final bg = custom.background;
@@ -401,7 +429,7 @@ class MeshTheme {
         ).black.apply(
           bodyColor: scheme.onSurface,
           displayColor: scheme.onSurface,
-          fontFamily: MeshFonts.sans,
+          fontFamily: MeshFonts.brandSans,
           fontFamilyFallback: MeshFonts.sansFallback,
         );
 
@@ -431,7 +459,7 @@ class MeshTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: scheme.surface,
       canvasColor: scheme.surface,
-      fontFamily: MeshFonts.sans,
+      fontFamily: MeshFonts.brandSans,
       fontFamilyFallback: MeshFonts.sansFallback,
       textTheme: baseText,
       dividerColor: scheme.outlineVariant,

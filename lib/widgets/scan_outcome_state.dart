@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_blue_plus/flutter_blue_plus.dart';
+
+import '../ble/ble_models.dart';
 
 import '../l10n/l10n.dart';
 import '../utils/platform_info.dart';
@@ -10,14 +11,14 @@ enum ScanOutcome { noRadios, failed, notAllowed, locationOff }
 
 ScanOutcome scanFailureOutcome(
   Object error,
-  BluetoothAdapterState bluetoothState,
+  MeshBleAdapterState bluetoothState,
 ) {
   final message = error.toString().toLowerCase();
   // Android 11 and older cannot scan while Location is off.
   if (message.contains('location services')) return ScanOutcome.locationOff;
   // Apple reports a missing permission as the adapter state, Android in the
   // scan error.
-  return bluetoothState == BluetoothAdapterState.unauthorized ||
+  return bluetoothState == MeshBleAdapterState.unauthorized ||
           message.contains('permission')
       ? ScanOutcome.notAllowed
       : ScanOutcome.failed;

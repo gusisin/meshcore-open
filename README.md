@@ -1,5 +1,7 @@
 # MeshCore Open
 
+The Preptorum name and logos are not licensed under the MIT licence.
+
 Open-source Flutter client for MeshCore LoRa mesh networking devices.
 
 ## Overview
@@ -94,16 +96,16 @@ See the [user documentation](documentation/README.md), [connection guide](docume
 
 ### Platform Support
 
-| Feature            | Android (ARM64) | iOS (16.4+) | Linux | Windows | macOS |                Web                |
-|--------------------|:-----------------:|:---------:|:-----:|:-------:|:-----:|:---------------------------------:|
-| BLE companion      | ✅                | ✅        | ✅   | ✅      | ✅    | ✅<br>(Web Bluetooth, Chromium)   |
-| USB companion      | ✅                | ❌        | ✅   | ✅      | ✅    | ✅<br>(Web Serial, Chromium and Firefox desktop) |
-| TCP companion      | ✅                | ✅        | ✅   | ✅      | ✅    | ❌                                |
-| Core Functionality | ✅                | ✅        | ✅   | ✅      | ✅    | ✅                                |
-| Mesh Network       | ✅                | ✅        | ✅   | ✅      | ✅    | ✅                                |
-| Map & Location     | ✅                | ✅        | ✅   | ✅      | ✅    | ✅                                |
-| Device Management  | ✅                | ✅        | ✅   | ✅      | ✅    | ✅                                |
-| Repeater Hub       | ✅                | ✅        | ✅   | ✅      | ✅    | ✅                                |
+| Feature            | Android (ARM64) | iOS (16.4+) | Linux | Windows | macOS (14.3+) |                Web                |
+|--------------------|:-----------------:|:---------:|:-----:|:-------:|:-------------:|:---------------------------------:|
+| BLE companion      | ✅                | ✅        | ✅   | ✅      | ✅            | ✅<br>(Web Bluetooth, Chromium)   |
+| USB companion      | ✅                | ❌        | ✅   | ✅      | ✅            | ✅<br>(Web Serial, Chromium and Firefox desktop) |
+| TCP companion      | ✅                | ✅        | ✅   | ✅      | ✅            | ❌                                |
+| Core Functionality | ✅                | ✅        | ✅   | ✅      | ✅            | ✅                                |
+| Mesh Network       | ✅                | ✅        | ✅   | ✅      | ✅            | ✅                                |
+| Map & Location     | ✅                | ✅        | ✅   | ✅      | ✅            | ✅                                |
+| Device Management  | ✅                | ✅        | ✅   | ✅      | ✅            | ✅                                |
+| Repeater Hub       | ✅                | ✅        | ✅   | ✅      | ✅            | ✅                                |
 | Notification replies | ✅<br>(incl. watches; Android Auto optional) | ❌ | ❌ | ❌ | ❌ | ❌                              |
 
 The matrix describes implemented functionality, not a guarantee that every feature has been tested on every device. Web device connections use Web Bluetooth or Web Serial and need a secure origin. The app checks for each API rather than the browser's name: the USB tab needs Web Serial and the Bluetooth tab needs Web Bluetooth; where Web Bluetooth is there but switched off, the Bluetooth tab says so instead of offering Scan. Web Bluetooth is on by default in Chrome on Windows, macOS, ChromeOS and Android and in Edge on Windows and macOS; on Linux and in Brave it is behind a browser flag. The browser asks which radio to use after every page load, and pairing is done by the system or the browser. Image inference and translation require native runtimes and are unavailable on web. Android APKs currently include only `arm64-v8a`; the minimum Android API follows the Flutter SDK used to build.
@@ -112,7 +114,7 @@ The matrix describes implemented functionality, not a guarantee that every featu
 
 | Package | Purpose |
 |---------|---------|
-| flutter_blue_plus | Bluetooth Low Energy communication |
+| universal_ble | Bluetooth Low Energy communication |
 | provider | State management |
 | shared_preferences | Local key-value storage (scoped per device) |
 | flutter_map | Interactive map display |

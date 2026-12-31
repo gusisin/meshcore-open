@@ -1,0 +1,21 @@
+Official Preptorum brand files copied from https://github.com/gusisin/preptorum
+(private; read on 30 Dec 2026).
+
+Logos, copied byte-for-byte:
+- logo-light.png  <- web/static/brand/preptorum-logo-light@2x.png
+- logo-navy.png   <- web/static/brand/preptorum-logo-navy@2x.png
+- favicon-32.png  <- web/static/brand/favicon-32.png
+- apple-touch-icon.png <- web/static/brand/apple-touch-icon.png
+- favicon.ico     <- web/static/favicon.ico
+
+icons/ are scaled from apple-touch-icon.png for the web manifest.
+
+Palette, from the drive apps and the site:
+- Dark page #141414, buttons #c9a55c
+  (web/static/themes/preptorum/theme.css, docs/setup-local/THEME-GOLD-01.md)
+- Light page #f7f4ef, buttons #6b4a12
+  (apps/meshcore/ui/css/meshcore.css, THEME-GOLD-01.md)
+- Type: "Segoe UI", system-ui, sans-serif (theme.css). The repo ships no font files.
+
+This folder is not listed in the default pubspec assets. scripts/apply_brand_preptorum.sh
+bundles it only for a preptorum build.

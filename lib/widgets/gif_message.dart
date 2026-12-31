@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../branding/brand_config.dart';
 import '../l10n/l10n.dart';
 
 class GifMessage extends StatefulWidget {
@@ -60,6 +61,13 @@ class _GifMessageState extends State<GifMessage> {
       _isLoading = true;
       _error = null;
     });
+    if (BrandConfig.current.restrictThirdPartyNetwork) {
+      setState(() {
+        _isLoading = false;
+        _error = 'offline';
+      });
+      return;
+    }
     final provider = NetworkImage(widget.url);
     final stream = provider.resolve(ImageConfiguration.empty);
     _imageStream = stream;

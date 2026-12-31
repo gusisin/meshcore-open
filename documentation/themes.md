@@ -2,6 +2,8 @@
 
 Themes change the app's colors, icons, map markers, and (optionally) chat backgrounds. Everything here is stored on this device only; nothing is sent to the radio or the mesh.
 
+An install can also set a default look with `--dart-define=BRAND_THEME=…` or, on web, a same-origin `brand.json` / `config.json`. That is off unless configured; see [docs/preptorum/BRANDING.md](../docs/preptorum/BRANDING.md).
+
 ## How to Access
 
 **Settings → App Settings → Appearance → Color theme** opens the Themes screen. The tile's subtitle shows the theme in use ("MeshCore" for the standard theme), with a color swatch when a custom or preset theme is active.

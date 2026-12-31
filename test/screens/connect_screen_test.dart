@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:meshcore_open/ble/ble_models.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,18 +17,20 @@ import 'package:meshcore_open/storage/prefs_manager.dart';
 import 'package:meshcore_open/utils/platform_info.dart';
 import 'package:meshcore_open/widgets/connect_sheet.dart';
 
+import '../helpers/fake_ble_radio.dart';
+
 class _FakeMeshCoreConnector extends MeshCoreConnector {
   MeshCoreConnectionState fakeState = MeshCoreConnectionState.disconnected;
   LastRadio? fakeLastRadio;
   Object? listUsbPortsError;
   int stopScanCalls = 0;
-  List<ScanResult> fakeScanResults = [];
+  List<MeshBleScanResult> fakeScanResults = [];
 
   @override
   MeshCoreConnectionState get state => fakeState;
 
   @override
-  List<ScanResult> get scanResults => fakeScanResults;
+  List<MeshBleScanResult> get scanResults => fakeScanResults;
 
   @override
   LastRadio? get lastRadio => fakeLastRadio;
@@ -341,22 +344,7 @@ void main() {
   ) async {
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     final connector = _FakeMeshCoreConnector()
-      ..fakeScanResults = [
-        ScanResult(
-          device: BluetoothDevice.fromId('AA:BB:CC:DD:EE:01'),
-          advertisementData: AdvertisementData(
-            advName: '',
-            txPowerLevel: null,
-            appearance: null,
-            connectable: true,
-            manufacturerData: const {},
-            serviceData: const {},
-            serviceUuids: const [],
-          ),
-          rssi: -70,
-          timeStamp: DateTime(2026),
-        ),
-      ];
+      ..fakeScanResults = [fakeScanResult(id: 'AA:BB:CC:DD:EE:01', rssi: -70)];
     await tester.pumpWidget(
       _buildTestApp(connector, home: const ScannerScreen()),
     );

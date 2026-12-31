@@ -1,18 +1,15 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import 'package:flutter_blue_plus_platform_interface/flutter_blue_plus_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:meshcore_open/ble/ble_models.dart';
+import 'package:meshcore_open/ble/ble_radio.dart';
 import 'package:meshcore_open/connector/meshcore_connector.dart';
 import 'package:meshcore_open/connector/meshcore_protocol.dart';
-import 'package:meshcore_open/connector/meshcore_uuids.dart';
 import 'package:meshcore_open/l10n/app_localizations.dart';
-import 'package:meshcore_open/review_mode/review_radio.dart';
 import 'package:meshcore_open/screens/scanner_screen.dart';
 import 'package:meshcore_open/services/message_retry_service.dart';
 import 'package:meshcore_open/services/path_history_service.dart';
@@ -20,273 +17,19 @@ import 'package:meshcore_open/services/storage_service.dart';
 import 'package:meshcore_open/storage/prefs_manager.dart';
 import 'package:meshcore_open/utils/platform_info.dart';
 
-const _gattDisconnected =
-    'NetworkError: GATT Server is disconnected. Cannot perform GATT '
-    'operations. (Re)connect first with `device.gatt.connect`.';
+import '../helpers/fake_ble_radio.dart';
+
 // What Chrome answers once it has dropped the radio from its device list.
 const _forgotten = 'NetworkError: Bluetooth Device is no longer in range.';
-final _remoteId = DeviceIdentifier('hXk3m9Qd2TzL7bWf0aN5cA==');
-final _service = Guid(MeshCoreUuids.service);
-final _rx = Guid(MeshCoreUuids.rxCharacteristic);
-final _tx = Guid(MeshCoreUuids.txCharacteristic);
 
-/// Behaves like flutter_blue_plus_web on current Chromium: the chooser returns
+/// Behaves like Web Bluetooth on current Chromium: the chooser returns
 /// the one radio the user picked, connect() waits for the browser and is
-/// cancelled by a disconnect, setNotifyValue() returns false, and a lost link
-/// is reported as a disconnect; later GATT calls fail.
-final class _FakeWebBluetooth extends FlutterBluePlusPlatform {
-  final _scan = StreamController<BmScanResponse>.broadcast();
-  final _connection = StreamController<BmConnectionStateResponse>.broadcast();
-  final _services = StreamController<BmDiscoverServicesResult>.broadcast();
-  final _received = StreamController<BmCharacteristicData>.broadcast();
-  final _written = StreamController<BmCharacteristicData>.broadcast();
-
-  bool supported = true;
-
-  /// Null: the user picks the radio.
-  String? chooserError;
-
-  /// The browser connect waits until a disconnect cancels it.
-  bool connectHangs = false;
-  Completer<void>? _pendingConnect;
-  Object? connectError;
-  Object? notifyError;
-
-  /// How long the browser takes to disconnect.
-  Duration? disconnectDelay;
-
-  /// startNotifications() waits, as for a pairing prompt nobody answers.
-  bool notifyHangs = false;
-
-  /// The next link drops as soon as it is up, before service discovery.
-  bool dropAfterConnect = false;
-
-  /// The next service discovery waits until a disconnect ends it.
-  bool discoverHangs = false;
-  Completer<void>? _pendingDiscovery;
-  int startScanCalls = 0;
-  int connectCalls = 0;
-  int disconnectCalls = 0;
-  int notifyCalls = 0;
-  bool linkUp = false;
-  ReviewRadio? _radio;
-
-  void reset() {
-    supported = true;
-    chooserError = null;
-    connectHangs = false;
-    notifyHangs = false;
-    dropAfterConnect = false;
-    discoverHangs = false;
-    connectError = null;
-    notifyError = null;
-    disconnectDelay = null;
-    startScanCalls = connectCalls = disconnectCalls = notifyCalls = 0;
-    loseLink(reported: false);
-  }
-
-  /// The radio goes out of range. Without [reported], before the plugin has
-  /// said so.
-  void loseLink({bool reported = true}) {
-    linkUp = false;
-    _radio?.dispose();
-    _radio = null;
-    if (reported) _connection.add(_state(BmConnectionStateEnum.disconnected));
-  }
-
-  BmConnectionStateResponse _state(BmConnectionStateEnum state) =>
-      BmConnectionStateResponse(
-        remoteId: _remoteId,
-        connectionState: state,
-        disconnectReasonCode: null,
-        disconnectReasonString: null,
-      );
-
-  BmCharacteristicData _data(Guid uuid, List<int> value, {String? error}) =>
-      BmCharacteristicData(
-        remoteId: _remoteId,
-        primaryServiceUuid: null,
-        serviceUuid: _service,
-        characteristicUuid: uuid,
-        instanceId: 0,
-        value: value,
-        success: error == null,
-        errorCode: 0,
-        errorString: error ?? '',
-      );
-
-  BmBluetoothCharacteristic _characteristic(Guid uuid, {bool tx = false}) =>
-      BmBluetoothCharacteristic(
-        remoteId: _remoteId,
-        primaryServiceUuid: null,
-        serviceUuid: _service,
-        characteristicUuid: uuid,
-        instanceId: 0,
-        descriptors: const [],
-        properties: BmCharacteristicProperties(
-          broadcast: false,
-          read: false,
-          writeWithoutResponse: !tx,
-          write: !tx,
-          notify: tx,
-          indicate: false,
-          authenticatedSignedWrites: false,
-          extendedProperties: false,
-          notifyEncryptionRequired: false,
-          indicateEncryptionRequired: false,
-        ),
-      );
-
-  @override
-  Stream<BmScanResponse> get onScanResponse => _scan.stream;
-
-  @override
-  Stream<BmConnectionStateResponse> get onConnectionStateChanged =>
-      _connection.stream;
-
-  @override
-  Stream<BmDiscoverServicesResult> get onDiscoveredServices => _services.stream;
-
-  @override
-  Stream<BmCharacteristicData> get onCharacteristicReceived => _received.stream;
-
-  @override
-  Stream<BmCharacteristicData> get onCharacteristicWritten => _written.stream;
-
-  @override
-  Future<bool> isSupported(BmIsSupportedRequest request) async => supported;
-
-  @override
-  Future<BmBluetoothAdapterState> getAdapterState(
-    BmBluetoothAdapterStateRequest request,
-  ) async => BmBluetoothAdapterState(adapterState: BmAdapterStateEnum.on);
-
-  @override
-  Future<bool> startScan(BmScanSettings request) async {
-    startScanCalls++;
-    final error = chooserError;
-    _scan.add(
-      BmScanResponse(
-        advertisements: [
-          if (error == null)
-            BmScanAdvertisement(
-              remoteId: _remoteId,
-              platformName: 'MeshCore-HX01',
-              advName: null,
-              connectable: true,
-              txPowerLevel: null,
-              appearance: null,
-              manufacturerData: const {},
-              serviceData: const {},
-              serviceUuids: const [],
-              rssi: 0,
-            ),
-        ],
-        success: error == null,
-        errorCode: 0,
-        errorString: error ?? '',
-      ),
-    );
-    return error == null;
-  }
-
-  @override
-  Future<bool> connect(BmConnectRequest request) async {
-    connectCalls++;
-    if (connectError != null) throw connectError!;
-    if (connectHangs) await (_pendingConnect = Completer<void>()).future;
-    linkUp = true;
-    final radio = _radio = ReviewRadio(
-      scheduledMessageInterval: const Duration(hours: 1),
-      replyDelay: const Duration(hours: 1),
-    );
-    radio.frames.listen((frame) => _received.add(_data(_tx, frame)));
-    _connection.add(_state(BmConnectionStateEnum.connected));
-    if (dropAfterConnect) {
-      dropAfterConnect = false;
-      loseLink();
-    }
-    return true;
-  }
-
-  @override
-  Future<bool> disconnect(BmDisconnectRequest request) async {
-    disconnectCalls++;
-    final delay = disconnectDelay;
-    if (delay != null) await Future<void>.delayed(delay);
-    // Current Chromium cancels a pending connect on disconnect.
-    final pending = _pendingConnect;
-    _pendingConnect = null;
-    if (pending != null && !pending.isCompleted) {
-      pending.completeError(
-        Exception('AbortError: The GATT connect attempt was cancelled.'),
-      );
-    }
-    loseLink();
-    final discovery = _pendingDiscovery;
-    _pendingDiscovery = null;
-    if (discovery != null && !discovery.isCompleted) {
-      discovery.completeError(
-        Exception('NetworkError: GATT Server is disconnected.'),
-      );
-    }
-    return true;
-  }
-
-  @override
-  Future<bool> discoverServices(BmDiscoverServicesRequest request) async {
-    if (discoverHangs) {
-      discoverHangs = false;
-      await (_pendingDiscovery = Completer<void>()).future;
-    }
-    _services.add(
-      BmDiscoverServicesResult(
-        remoteId: _remoteId,
-        services: [
-          BmBluetoothService(
-            remoteId: _remoteId,
-            primaryServiceUuid: null,
-            serviceUuid: _service,
-            characteristics: [
-              _characteristic(_rx),
-              _characteristic(_tx, tx: true),
-            ],
-          ),
-        ],
-        success: true,
-        errorCode: 0,
-        errorString: '',
-      ),
-    );
-    return true;
-  }
-
-  @override
-  Future<bool> setNotifyValue(BmSetNotifyValueRequest request) async {
-    notifyCalls++;
-    if (!linkUp) throw Exception(_gattDisconnected);
-    if (notifyError != null) throw notifyError!;
-    if (notifyHangs) await Completer<void>().future;
-    return false;
-  }
-
-  @override
-  Future<bool> writeCharacteristic(BmWriteCharacteristicRequest request) async {
-    final radio = _radio;
-    if (linkUp && radio != null) {
-      radio.handle(Uint8List.fromList(request.value));
-      _written.add(_data(_rx, request.value));
-      return true;
-    }
-    _written.add(_data(_rx, request.value, error: _gattDisconnected));
-    return false;
-  }
-}
-
-final _fake = _FakeWebBluetooth();
+/// cancelled by a disconnect, and a lost link is reported as a disconnect;
+/// later GATT calls fail.
+final _fake = FakeBleRadio.web();
 late MeshCoreConnector _connector;
 
-BluetoothDevice get _device => BluetoothDevice(remoteId: _remoteId);
+MeshBleDevice get _device => _fake.device;
 
 /// Pumps fake time in small steps so timers and replies interleave. The
 /// plugin's static streams were made outside the fake zone, so each step also
@@ -354,10 +97,7 @@ void main() {
     PlatformInfo.debugIsWebOverride = true;
     // A browser with both APIs, like Chrome, unless a test says otherwise.
     PlatformInfo.debugHasWebSerialOverride = true;
-    FlutterBluePlusPlatform.instance = _fake;
-    // The plugin starts its listeners on its first call; in the app that is
-    // the Bluetooth tab's check, before any connect.
-    await FlutterBluePlus.isSupported;
+    BleRadio.instance = _fake;
     _connector = MeshCoreConnector();
     final retryService = MessageRetryService();
     _connector.initialize(
@@ -556,7 +296,7 @@ void main() {
     expect(_connector.state, MeshCoreConnectionState.disconnected);
     // The picked radio stays listed by name only: the browser gives no
     // address and no signal reading.
-    expect(find.text(_remoteId.str), findsNothing);
+    expect(find.text(_fake.deviceId), findsNothing);
     expect(find.textContaining('dBm'), findsNothing);
 
     await tester.tap(find.text('MeshCore-HX01'));
@@ -786,7 +526,7 @@ void main() {
     _fake.loseLink(reported: false);
     await expectLater(
       _connector.sendFrame(buildGetBattAndStorageFrame()),
-      throwsA(isA<FlutterBluePlusException>()),
+      throwsA(isA<Exception>()),
     );
     expect(_connector.state, MeshCoreConnectionState.disconnected);
     expect(_connector.isAutoReconnectScheduled, isTrue);
@@ -805,7 +545,7 @@ void main() {
   _webTest('battery chemistry is keyed by the public key', (tester) async {
     await _connect(tester);
 
-    expect(_connector.deviceId, _remoteId.str);
+    expect(_connector.deviceId, _fake.deviceId);
     expect(_connector.batteryDeviceKey, _connector.selfPublicKeyHex);
   });
 

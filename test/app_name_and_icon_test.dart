@@ -28,7 +28,7 @@ void main() {
         r'name="apple-mobile-web-app-title" content="([^"]*)"',
       ],
       'web/manifest.json': [r'"name": "([^"]*)"', r'"short_name": "([^"]*)"'],
-      'lib/main.dart': [r"title: '([^']*)'"],
+      'lib/main.dart': [r"titleOr\('([^']*)'\)"],
       'lib/services/notification_service.dart': [r"appName: '([^']*)'"],
       'lib/l10n/app_en.arb': [r'"appTitle": "([^"]*)"'],
       'metadata/en-US/title.txt': [r'^(.*)$'],

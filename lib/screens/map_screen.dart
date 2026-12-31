@@ -23,7 +23,10 @@ import '../l10n/contact_localization.dart';
 import '../services/app_settings_service.dart';
 import '../services/path_history_service.dart';
 import '../services/map_marker_service.dart';
+import '../branding/brand_config.dart';
+import '../maps/offline_map_config.dart';
 import '../services/map_tile_cache_service.dart';
+import '../widgets/offline_map_layer.dart';
 import '../services/telemetry_location_request.dart';
 import '../services/network_map/network_map_api_client.dart';
 import '../services/ui_view_state_service.dart';
@@ -325,7 +328,22 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 
   bool _showsOnline(MapSourceOption source) => source != MapSourceOption.local;
 
+  /// Offline basemap when it is configured and selected. The Local/Online/Both
+  /// switch still chooses node markers, not the basemap.
+  OfflineMapConfig? _offlineBasemap(AppSettings settings) {
+    final config = BrandConfig.current.offlineMap;
+    if (config == null) return null;
+    if (BrandConfig.current.restrictThirdPartyNetwork) return config;
+    if (settings.mapRasterSourceId == OfflineMapConfig.sourceId) return config;
+    if (settings.mapRasterSourceId == 'osm_auto' &&
+        BrandConfig.current.preferOfflineMap) {
+      return config;
+    }
+    return null;
+  }
+
   void _requestOnlineData() {
+    if (BrandConfig.current.restrictThirdPartyNetwork) return;
     try {
       _online.requestBounds(
         _mapController.camera.visibleBounds,
@@ -941,6 +959,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 FlutterMap(
                   mapController: _mapController,
                   options: MapOptions(
+                    backgroundColor: _offlineBasemap(settings) != null
+                        ? Colors.transparent
+                        : Theme.of(context).scaffoldBackgroundColor,
                     initialCenter: center,
                     initialZoom: initialZoom,
                     minZoom: _mapMinZoom,
@@ -1019,7 +1040,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     },
                   ),
                   children: [
-                    tileCache.buildTileLayer(context),
+                    if (_offlineBasemap(settings) case final offline?)
+                      OfflineMapLayer(config: offline)
+                    else if (!BrandConfig.current.restrictThirdPartyNetwork)
+                      tileCache.buildTileLayer(context),
                     if (_polylines.isNotEmpty && _isBuildingPathTrace)
                       PolylineLayer(polylines: _polylines),
                     if (sharedMarkerPolylines.isNotEmpty)
@@ -1173,6 +1197,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                         child: Text(context.l10n.map_noNodesLocationHint),
                       ),
                     ),
+                  ),
+                if (_offlineBasemap(settings) != null)
+                  const Positioned(
+                    left: 8,
+                    bottom: 8,
+                    child: OfflineMapAttribution(),
                   ),
                 if (selectedContact != null && !_isBuildingPathTrace)
                   _buildSelectedNodeCard(context, selectedContact, connector),

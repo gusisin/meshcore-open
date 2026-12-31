@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:llamadart/llamadart.dart';
 import 'package:flutter_langdetect/flutter_langdetect.dart';
 
+import '../branding/brand_config.dart';
 import '../models/app_settings.dart';
 import '../models/translation_support.dart';
 import '../helpers/contact_share_message.dart';
@@ -223,6 +224,9 @@ class TranslationService extends ChangeNotifier {
     String? fileName,
     String? id,
   }) async {
+    if (BrandConfig.current.restrictThirdPartyNetwork) {
+      throw StateError('Model downloads are off in this offline build.');
+    }
     final uri = Uri.tryParse(sourceUrl);
     if (uri == null || !uri.hasScheme) {
       throw ArgumentError('Invalid model URL.');

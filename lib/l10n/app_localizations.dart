@@ -3265,6 +3265,18 @@ abstract class AppLocalizations {
   /// **'Raster Tile Source'**
   String get appSettings_rasterTileSource;
 
+  /// No description provided for @appSettings_offlineDriveMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline map (on this drive)'**
+  String get appSettings_offlineDriveMap;
+
+  /// No description provided for @appSettings_offlineDriveMapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Vector map from the PMTiles file on this drive. No tile server.'**
+  String get appSettings_offlineDriveMapHint;
+
   /// No description provided for @appSettings_stadiaEndpoint.
   ///
   /// In en, this message translates to:

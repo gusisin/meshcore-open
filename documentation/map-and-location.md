@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Map feature is a full-featured node-location visualization and radio-planning tool built on OpenStreetMap tiles. It is one of the three primary views accessible from the QuickSwitchBar.
+The Map feature is a full-featured node-location visualization and radio-planning tool built on OpenStreetMap tiles. A configured build can instead draw an offline PMTiles basemap; see [Offline map](../docs/preptorum/OFFLINE-MAP.md). It is one of the three primary views accessible from the QuickSwitchBar.
 
 The colors and markers below describe the standard theme. A custom, preset, or holiday theme recolors the map panels and accent, tints the tiles, and can replace the node and self-location markers; see [Themes](themes.md#map).
 

@@ -48,6 +48,7 @@ import 'services/timeout_prediction_service.dart';
 import 'storage/prefs_manager.dart';
 import 'storage/history_archive.dart';
 import 'storage/history_store.dart';
+import 'branding/brand_config.dart';
 import 'theme/mesh_theme.dart';
 import 'utils/app_logger.dart';
 import 'widgets/android_ime_inset_guard.dart';
@@ -100,6 +101,7 @@ void main() async {
   // model registry and its "process automatically" default straight off
   // `appSettingsService.settings`, so this cannot stay where it used to be
   // (after the constructions) without those two starting out wrong.
+  await BrandConfig.load();
   await appSettingsService.loadSettings();
   // Re-check the automatic holiday theme when the date changes.
   appSettingsService.startDateWatch();
@@ -172,12 +174,14 @@ void main() async {
     appSettingsService.settings.publicIpfsGateway,
   );
   MessageUrlImageHelper.loadLinkImages.value =
+      !BrandConfig.current.restrictThirdPartyNetwork &&
       appSettingsService.settings.loadLinkImages;
   appSettingsService.addListener(() {
     notificationService.setPublicIpfsGateway(
       appSettingsService.settings.publicIpfsGateway,
     );
     MessageUrlImageHelper.loadLinkImages.value =
+        !BrandConfig.current.restrictThirdPartyNetwork &&
         appSettingsService.settings.loadLinkImages;
   });
   await notificationService.initialize();
@@ -186,6 +190,7 @@ void main() async {
     () => appSettingsService.settings.languageOverride,
   );
   _registerThirdPartyLicenses();
+  _registerUniversalBleLicense();
 
   await chatTextScaleService.initialize();
   await translationService.refreshDownloadedModels();
@@ -424,6 +429,45 @@ SOFTWARE.
   });
 }
 
+void _registerUniversalBleLicense() {
+  LicenseRegistry.addLicense(() async* {
+    yield const LicenseEntryWithLineBreaks(
+      <String>['universal_ble'],
+      '''
+BSD 3-Clause License
+
+Copyright (c) 2024, Navideck Labs OÜ
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of the copyright holder nor the names of its
+  contributors may be used to endorse or promote products derived from
+  this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+''',
+    );
+  });
+}
+
 class MeshCoreApp extends StatefulWidget {
   final MeshCoreConnector connector;
   final MessageRetryService retryService;
@@ -586,9 +630,14 @@ class _MeshCoreAppState extends State<MeshCoreApp> with WidgetsBindingObserver {
       child: Consumer<AppSettingsService>(
         builder: (context, settingsService, child) {
           final customTheme = settingsService.activeCustomTheme;
+          final brandPair =
+              settingsService.settings.activeThemeId == null &&
+              BrandConfig.current.hasPairedThemes;
+          ThemeData branded(ThemeData theme) =>
+              brandPair ? MeshTheme.withBrandChrome(theme) : theme;
           return MaterialApp(
             navigatorKey: _navigatorKey,
-            title: 'MeshCore Open',
+            title: BrandConfig.current.titleOr('MeshCore Open'),
             debugShowCheckedModeBanner: false,
             localizationsDelegates: const [
               AppLocalizations.delegate,
@@ -601,13 +650,23 @@ class _MeshCoreAppState extends State<MeshCoreApp> with WidgetsBindingObserver {
               settingsService.settings.languageOverride,
             ),
             localeListResolutionCallback: resolveAppLocale,
-            theme: customTheme != null
-                ? MeshTheme.fromCustom(customTheme)
-                : MeshTheme.light(),
-            darkTheme: customTheme != null
-                ? MeshTheme.fromCustom(customTheme)
-                : MeshTheme.dark(),
-            themeMode: customTheme != null
+            theme: branded(
+              brandPair
+                  ? MeshTheme.fromCustom(BrandConfig.current.lightTheme!)
+                  : customTheme != null
+                  ? MeshTheme.fromCustom(customTheme)
+                  : MeshTheme.light(),
+            ),
+            darkTheme: branded(
+              brandPair
+                  ? MeshTheme.fromCustom(BrandConfig.current.darkTheme!)
+                  : customTheme != null
+                  ? MeshTheme.fromCustom(customTheme)
+                  : MeshTheme.dark(),
+            ),
+            themeMode: brandPair
+                ? _themeModeFromSetting(settingsService.settings.themeMode)
+                : customTheme != null
                 ? (customTheme.isDark ? ThemeMode.dark : ThemeMode.light)
                 : _themeModeFromSetting(settingsService.settings.themeMode),
             builder: (context, child) {

@@ -1,12 +1,11 @@
-import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-
+import '../ble/ble_models.dart';
 import '../storage/last_radio_store.dart';
 
 /// The name a scanned radio advertises, or empty when it has none.
 ///
 /// The name in the advertisement comes first: `platformName` is the system's
 /// copy and can be out of date. Linux and web report only `platformName`.
-String advertisedRadioName(ScanResult result) {
+String advertisedRadioName(MeshBleScanResult result) {
   final names = [
     result.advertisementData.advName,
     // A later packet of the same scan can arrive without the name.
@@ -23,7 +22,7 @@ String advertisedRadioName(ScanResult result) {
 /// Firmware reads its Bluetooth name at boot, so a renamed radio advertises
 /// the old one ("MeshCore-" and four public key bytes by default) until it
 /// restarts.
-String? savedRadioName(BluetoothDevice device, LastRadio? lastRadio) {
+String? savedRadioName(MeshBleDevice device, LastRadio? lastRadio) {
   if (lastRadio == null || lastRadio.bleRemoteId != device.remoteId.str) {
     return null;
   }
@@ -35,7 +34,7 @@ String? savedRadioName(BluetoothDevice device, LastRadio? lastRadio) {
 /// else the advertised name. `advertised` is set only when it says something
 /// other than the node name with a firmware prefix ("MeshCore-Base").
 ({String name, String? advertised}) scannedRadioName(
-  ScanResult result,
+  MeshBleScanResult result,
   LastRadio? lastRadio,
 ) {
   final advertised = advertisedRadioName(result);

@@ -2,8 +2,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../utils/platform_info.dart';
-import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:provider/provider.dart';
+
+import '../ble/ble_models.dart';
+import '../ble/ble_radio.dart';
 
 import '../connector/meshcore_connector.dart';
 import '../helpers/radio_name.dart';
@@ -32,8 +34,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
   String? _connectingDeviceId;
   late final MeshCoreConnector _connector;
   late final VoidCallback _connectionListener;
-  BluetoothAdapterState _bluetoothState = BluetoothAdapterState.unknown;
-  late StreamSubscription<BluetoothAdapterState> _bluetoothStateSubscription;
+  MeshBleAdapterState _bluetoothState = MeshBleAdapterState.unknown;
+  late StreamSubscription<MeshBleAdapterState> _bluetoothStateSubscription;
 
   // A started scan the user has not stopped; its end sets [_scanOutcome].
   bool _awaitingScanEnd = false;
@@ -50,7 +52,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
     if (PlatformInfo.isWeb) {
       unawaited(
-        FlutterBluePlus.isSupported.catchError((Object _) => false).then((
+        BleRadio.instance.isSupported().catchError((Object _) => false).then((
           supported,
         ) {
           if (mounted) setState(() => _webBluetoothSupported = supported);
@@ -87,14 +89,14 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
     _connector.addListener(_connectionListener);
 
-    _bluetoothStateSubscription = FlutterBluePlus.adapterState.listen(
+    _bluetoothStateSubscription = BleRadio.instance.adapterState.listen(
       (state) {
         if (mounted) {
           setState(() {
             _bluetoothState = state;
           });
           // Cancel scan if Bluetooth turns off while scanning
-          if (state != BluetoothAdapterState.on) {
+          if (state != MeshBleAdapterState.on) {
             _awaitingScanEnd = false;
             unawaited(_connector.stopScan());
           }
@@ -143,10 +145,10 @@ class _ScannerScreenState extends State<ScannerScreen> {
             return Column(
               children: [
                 RevealOnEnable(
-                  visible: _bluetoothState == BluetoothAdapterState.off,
+                  visible: _bluetoothState == MeshBleAdapterState.off,
                   child: _BluetoothOffBanner(
                     onEnable: PlatformInfo.isAndroid
-                        ? () => FlutterBluePlus.turnOn()
+                        ? () => BleRadio.instance.turnOn()
                         : null,
                   ),
                 ),
@@ -165,7 +167,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 final isScanning =
                     connector.state == MeshCoreConnectionState.scanning;
                 final isBluetoothOff =
-                    _bluetoothState == BluetoothAdapterState.off;
+                    _bluetoothState == MeshBleAdapterState.off;
 
                 return FloatingActionButton.extended(
                   heroTag: 'scanner_ble_action',
@@ -261,7 +263,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
       if (PlatformInfo.isWeb && _webBluetoothSupported == null) {
         return const SizedBox.shrink();
       }
-      final isBluetoothOff = _bluetoothState == BluetoothAdapterState.off;
+      final isBluetoothOff = _bluetoothState == MeshBleAdapterState.off;
       final isScanning = connector.state == MeshCoreConnectionState.scanning;
       final outcome = _scanOutcome;
       if (outcome != null && !isBluetoothOff && !isScanning) {
@@ -317,7 +319,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
   Future<void> _connectToDevice(
     BuildContext context,
     MeshCoreConnector connector,
-    ScanResult result,
+    MeshBleScanResult result,
   ) async {
     final name = scannedRadioName(result, connector.lastRadio).name;
     setState(() {
