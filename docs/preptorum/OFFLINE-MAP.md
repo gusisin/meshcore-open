@@ -14,6 +14,6 @@ The Local / Online / Both control still chooses node markers. The basemap is cho
 
 Light and dark follow the app appearance. If the glyph file is missing, place labels stay off. The map always shows `© OpenStreetMap contributors` (linked to the OSM copyright page) and `Protomaps`.
 
-Web is the supported target for this change. The MapLibre runtime is served from `mln/` in the web build, not from a CDN. Android, iOS, Windows, and Linux can use the same Flutter MapLibre layer, but they have not been run here. macOS currently targets 14.0 and the MapLibre package asks for 14.3.
+Web is the supported target for this change. The MapLibre runtime is served from `mln/` in the web build, not from a CDN. Android, iOS, Windows, and Linux can use the same Flutter MapLibre layer, but they have not been run here. The MapLibre package requires macOS 14.3, and the macOS app targets that version.
 
 `scripts/vendor_maplibre_web.sh` downloads `@maplibre/native-ffi` and `@maplibre/native-ffi-runtime-webgl` 0.202612.5 (BSD-2-Clause) into the ignored `web/mln/` folder before a web build.

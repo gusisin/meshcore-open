@@ -71,7 +71,7 @@ Web supports BLE via Web Bluetooth and USB via Web Serial over a secure origin, 
 
 Transport entry points on `MeshCoreConnector`: `connectTcp(host:, port:)`, `connectUsb(portName:, baudRate: 115200)`, and `listUsbPorts()`. On Linux, `lib/services/linux_ble_pairing_service.dart` falls back to `bluetoothctl` when BlueZ pairing prompts fail.
 
-Android builds currently include ARM64 only and use Java 17. iOS targets 16.4. Read platform build files for current constraints; hardware testing remains necessary for transport changes.
+Android builds currently include ARM64 only and use Java 17. iOS targets 16.4. macOS targets 14.3, the minimum required by the MapLibre native library. Read platform build files for current constraints; hardware testing remains necessary for transport changes.
 
 ## Documentation
 
